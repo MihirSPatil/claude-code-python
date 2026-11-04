@@ -50,7 +50,6 @@ def main():
     # TODO: Uncomment the following line to pass the first stage
     if not chat.choices[0].message.tool_calls or len(chat.choices[0].message.tool_calls) == 0:
         print(chat.choices[0].message.content)
-    
     # tool_name = chat.choices[0].message.tool_calls[0].function.name
     tool_args = json.loads(chat.choices[0].message.tool_calls[0].function.arguments)
     with open(tool_args["file_path"], "r") as f:
