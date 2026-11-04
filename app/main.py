@@ -15,6 +15,16 @@ def execute_tool(tool_object):
             raise ValueError("file_path argument is required for ReadFile tool")
         with open(file_path, "r") as f:
             return f.read()
+
+    elif tool_object.function.name == "WriteFile":
+        args = json.loads(tool_object.function.arguments)
+        file_path = args.get("file_path")
+        content = args.get("content")
+        if not file_path or not content:
+            raise ValueError("file_path and content arguments are required for WriteFile tool")
+        with open(file_path, "w") as f:
+            f.write(content)
+            return f"Wrote {content} to {file_path}"
     else:
         raise ValueError(f"Unknown tool: {tool_object.function.name}")
 
@@ -43,6 +53,26 @@ def main():
                                 }
                             },
                         "required": ["file_path"]
+                        }
+                    }
+                },
+                { "type": "function",
+                "function": {
+                    "name": "WriteFile",
+                    "description": "Writes content to a file.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "file_path": {
+                                "type": "string",
+                                "description": "Absolute path, or a path relative to the agent's current working directory."
+                                },
+                            "content": {
+                                "type": "string",
+                                "description": "The content to write to the file."
+                                }
+                            },
+                        "required": ["file_path", "content"]
                         }
                     }
                 }
