@@ -55,7 +55,7 @@ def main():
     print(f"{tool_args.keys()=}")
     with open(tool_args["file_path"], "r") as f:
         file_content = f.read()
-    print(f"{file_content=}")
+    print(file_content)
 
 
 if __name__ == "__main__":
