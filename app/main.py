@@ -49,7 +49,7 @@ def main():
 
     # TODO: Uncomment the following line to pass the first stage
     # print(chat.choices[0].message.content)
-    tool_name = chat.choices[0].message.tool_calls[0].function.name
+    # tool_name = chat.choices[0].message.tool_calls[0].function.name
     tool_args = json.loads(chat.choices[0].message.tool_calls[0].function.arguments)
     # print(f"{tool_name=}")
     # print(f"{tool_args.keys()=}")
