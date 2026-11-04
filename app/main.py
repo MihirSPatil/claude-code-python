@@ -50,7 +50,9 @@ def main():
     # TODO: Uncomment the following line to pass the first stage
     print(chat.choices[0].message.content)
     print(chat.choices[0].message.tool_calls[0].function.name)
-
-
+    tool_name = chat.choices[0].message.tool_calls[0].function.name
+    tool_args = chat.choices[0].message.tool_calls[0].arguments
+    file_content = open(tool_args["file_path"], "r").read()
+    print(f"{file_content=}")
 if __name__ == "__main__":
     main()
