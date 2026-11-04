@@ -59,6 +59,7 @@ def main():
     print("Logs from your program will appear here!", file=sys.stderr)
 
     final_response = []
+    print(f"{len(chat.choices[0].message.tool_calls)=}")
     while len(chat.choices[0].message.tool_calls) > 0:
         if not chat.choices[0].message.tool_calls or len(chat.choices[0].message.tool_calls) == 0:
             print(f"{final_response[0]['content']=}")
