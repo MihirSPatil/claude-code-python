@@ -47,12 +47,12 @@ def main():
     # You can use print statements as follows for debugging, they'll be visible when running tests.
     print("Logs from your program will appear here!", file=sys.stderr)
 
-    final_response = []
+    final_response = [{"role": "user", "content": chat.choices[0].message.content}]
 
     final_response.append({"role": "user", "content": chat.choices[0].message.content})
     if not chat.choices[0].message.tool_calls or len(chat.choices[0].message.tool_calls) == 0:
-            print("no tool calls, exiting")
-            print(final_response)
+        print("no tool calls, exiting")
+        print(final_response)
         # tool_name = chat.choices[0].message.tool_calls[0].function.name
     for tool_call in chat.choices[0].message.tool_calls:
         if tool_call.function.name == "ReadFile":
