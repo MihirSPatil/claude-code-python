@@ -8,6 +8,17 @@ API_KEY = os.getenv("OPENROUTER_API_KEY")
 BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
 
 
+def execute_tool(tool_name, tool_args):
+    if tool_name == "ReadFile":
+        file_path = tool_args.get("file_path")
+        if not file_path:
+            raise ValueError("file_path argument is required for ReadFile tool")
+        with open(file_path, "r") as f:
+            return f.read()
+    else:
+        raise ValueError(f"Unknown tool: {tool_name}")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("-p", required=True)
@@ -52,12 +63,8 @@ def main():
         print(f"{final_response[0]['content']=}")
     else:
         for tool_call in chat.choices[0].message.tool_calls:
-            if tool_call.function.name == "ReadFile":
-                tool_args = json.loads(tool_call.function.arguments)
-                with open(tool_args["file_path"], "r") as f:
-                    file_content = f.read()
-        print("appending tool call to final_response")
-        final_response.append({"role": "tool", "tool_call_id": tool_call.id, "content": file_content})
+            executed_result = execute_tool(tool_call.function.name, json.loads(tool_call.function.arguments))
+        final_response.append({"role": "tool", "tool_call_id": tool_call.id, "content": executed_result})
     # tool_name = chat.choices[0].message.tool_calls[0].function.name    
     # if not chat.choices[0].message.tool_calls or len(chat.choices[0].message.tool_calls) == 0:
     #     print(chat.choices[0].message.content)
