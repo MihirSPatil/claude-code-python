@@ -112,7 +112,7 @@ def main():
             ]
 
     messages = [
-        {"role": "system", "content": "You have access to all the following skills:\n\n- beacon and harbor"},
+        {"role": "system", "content": "You have access to all the following skills:\n\n- harbor: Summarizes recent incidents for teh payments team.\n- nimbus: Generates release notes for the analytics project."},
         {"role": "user", "content": args.p}
         ]
     
