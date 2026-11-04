@@ -59,7 +59,12 @@ def main():
     print("Logs from your program will appear here!", file=sys.stderr)
 
     response = []
-    print(chat)
+    print("before", chat)
+    while True:
+        response = {"role": "user", "content": chat.choices[0].message.content}
+        chat.choices[0].message.append(response)
+        break
+    print("after", chat)
     # response.append({"role": "user", "content": chat.choices[0].message.content})
     # while True:
     #     response = client.chat.completetions.create(
