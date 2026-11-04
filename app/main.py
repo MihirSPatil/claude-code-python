@@ -52,6 +52,8 @@ def main():
     print(chat.choices[0].message.tool_calls[0].function.name)
     tool_name = chat.choices[0].message.tool_calls[0].function.name
     tool_args = chat.choices[0].message.tool_calls[0].function.arguments
+    print(f"{tool_name=}")
+    print(f"{tool_args=}")
     file_content = open(tool_args["file_path"], "r").read()
     print(f"{file_content=}")
 if __name__ == "__main__":
