@@ -55,7 +55,9 @@ def main():
         tool_args = json.loads(chat.choices[0].message.tool_calls[0].function.arguments)
         with open(tool_args["file_path"], "r") as f:
             file_content = f.read()
-    print(file_content)
+        print(file_content)
+    else:
+        exit(0)
 
 
 if __name__ == "__main__":
