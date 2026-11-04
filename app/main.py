@@ -48,15 +48,14 @@ def main():
     print("Logs from your program will appear here!", file=sys.stderr)
 
     # TODO: Uncomment the following line to pass the first stage
-    # print(chat.choices[0].message.content)
-    # tool_name = chat.choices[0].message.tool_calls[0].function.name
     if not chat.choices[0].message.tool_calls or len(chat.choices[0].message.tool_calls) == 0:
-        tool_args = json.loads(chat.choices[0].message.tool_calls[0].function.arguments)
-        # print(f"{tool_name=}")
-        # print(f"{tool_args.keys()=}")
-        with open(tool_args["file_path"], "r") as f:
-            file_content = f.read()
-        print(file_content)
+        print(chat.choices[0].message.content)
+    
+    # tool_name = chat.choices[0].message.tool_calls[0].function.name
+    tool_args = json.loads(chat.choices[0].message.tool_calls[0].function.arguments)
+    with open(tool_args["file_path"], "r") as f:
+        file_content = f.read()
+    print(file_content)
 
 
 if __name__ == "__main__":
