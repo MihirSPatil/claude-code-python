@@ -50,7 +50,7 @@ def main():
     final_response = []
     while True:
         final_response.append(chat.choices[0].message.content)
-        if not chat.choices[0].message or len(chat.choices[0].message) == 0:
+        if not chat.choices[0] or len(chat.choices[0]) == 0:
             break
     print(f"final_response: {final_response}")
     # tool_name = chat.choices[0].message.tool_calls[0].function.name    
