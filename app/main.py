@@ -29,85 +29,46 @@ def main():
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
-    chat = client.chat.completions.create(
-        model="anthropic/claude-haiku-4.5",
-        messages=[{"role": "user", "content": args.p}],
-        tools=[
-            { "type": "function",
-             "function": {
-                "name": "ReadFile",
-                "description": "Reads the contents of a file.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "file_path": {
-                            "type": "string",
-                            "description": "Absolute path, or a path relative to the agent's current working directory."
-                            }
-                        },
-                    "required": ["file_path"]
+    tools = [
+                { "type": "function",
+                "function": {
+                    "name": "ReadFile",
+                    "description": "Reads the contents of a file.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "file_path": {
+                                "type": "string",
+                                "description": "Absolute path, or a path relative to the agent's current working directory."
+                                }
+                            },
+                        "required": ["file_path"]
+                        }
                     }
                 }
-            }
-        ],
-    )
+            ],
 
-    if not chat.choices or len(chat.choices) == 0:
-        raise RuntimeError("no choices in response")
-
-    # You can use print statements as follows for debugging, they'll be visible when running tests.
-    print("Logs from your program will appear here!", file=sys.stderr)
-
-    response = []
-    print("before", chat)
+    messages = [{"role": "user", "content": args.p}]
+    
     while True:
-        response.append(chat.choices[0].message)
-        break
-    print("after", chat)
-    print(f"{response=}")
-    # response.append({"role": "user", "content": chat.choices[0].message.content})
-    # while True:
-    #     response = client.chat.completetions.create(
-    #         model="anthropic/claude-haiku-4.5",
-    #         messages=[{"role": "user", "content": args.p}],
-    #         tools=[
-    #             { "type": "function",
-    #              "function": {
-    #                 "name": "ReadFile",
-    #                 "description": "Reads the contents of a file.",
-    #                 "parameters": {
-    #                     "type": "object",
-    #                     "properties": {
-    #                         "file_path": {
-    #                             "type": "string",
-    #                             "description": "Absolute path, or a path relative to the agent's current working directory."
-    #                             }
-    #                         },
-    #                     "required": ["file_path"]
-    #                     }
-    #                 }
-    #             }
-    #         ],
-    #     )
+        chat = client.chat.completions.create(
+            model="anthropic/claude-haiku-4.5",
+            messages=messages,
+            tools=tools
+        )
 
-    #     response.choices[0].message.append
+        if not chat.choices or len(chat.choices) == 0:
+            raise RuntimeError("no choices in response")
 
-    #     if not response.choices[0].message.tool_call or len(response.choices[0].message.tool_call) == 0:
-    #         print(response.choices[0].message.content)
-    # if not chat.choices[0].message.tool_calls:
-    #     print(f"{chat.choices[0].message.tool_calls=}")
-    # for tool_call in chat.choices[0].message.tool_calls:
-    #     tool_response = execute_tool(tool_call)
-    #     print(f"{tool_response=}")
-    # response.append(chat.choices[0].messages)
-
-    # tool_name = chat.choices[0].message.tool_calls[0].function.name    
-    # if not chat.choices[0].message.tool_calls or len(chat.choices[0].message.tool_calls) == 0:
-    #     print(chat.choices[0].message.content)
-    # else:
-    #     tool_args = json.loads(chat.choices[0].message.tool_calls[0].function.arguments)
-    #     with open(tool_args["file_path"], "r") as f:
-    #         file_content = f.read()
+        response = chat.choices[0].message
+        messages.append({"role": response.role, "content": response.content})
+        if not chat.choices[0].message.tool_calls or len(chat.choices[0].message.tool_calls) == 0:
+            print(response.content)
+            exit(0)
+        else:
+            for tool_call in chat.choices[0].message.tool_calls:
+                tool_response = execute_tool(tool_call)
+                messages.append({"role": "tool", "content": tool_response, "tool_call_id": tool_call.id})
 
 
 if __name__ == "__main__":
