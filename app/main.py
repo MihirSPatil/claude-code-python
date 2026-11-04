@@ -49,7 +49,7 @@ def main():
 
     # TODO: Uncomment the following line to pass the first stage
     print(chat.choices[0].message.content)
-    print(chat.choices[0].message.tool_calls[0].read_file_response.content)
+    print(chat.choices[0].message.tool_calls[0])
 
 
 if __name__ == "__main__":
