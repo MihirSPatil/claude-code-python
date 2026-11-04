@@ -29,12 +29,12 @@ def main():
                 "parameters": {
                     "type": "object",
                     "properties": {
-                        "filePath": {
+                        "file_path": {
                             "type": "string",
                             "description": "Absolute path, or a path relative to the agent's current working directory."
                             }
                         },
-                    "required": ["filePath"]
+                    "required": ["file_path"]
                     }
                 }
             }
@@ -49,6 +49,7 @@ def main():
 
     # TODO: Uncomment the following line to pass the first stage
     print(chat.choices[0].message.content)
+    print(chat.choices)
 
 
 if __name__ == "__main__":
