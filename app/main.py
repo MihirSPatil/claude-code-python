@@ -56,6 +56,7 @@ def main():
                 tool_args = json.loads(tool_call.function.arguments)
                 with open(tool_args["file_path"], "r") as f:
                     file_content = f.read()
+        print("appending tool call to final_response")
         final_response.append({"role": "tool", "tool_call_id": tool_call.id, "content": file_content})
     # tool_name = chat.choices[0].message.tool_calls[0].function.name    
     # if not chat.choices[0].message.tool_calls or len(chat.choices[0].message.tool_calls) == 0:
