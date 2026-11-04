@@ -54,7 +54,7 @@ def main():
             with open(tool_args["file_path"], "r") as f:
                 file_content = f.read()
         final_response.append({"role": "tool", "tool_call_id": tool_call.id, "content": file_content})
-    print(f"{final_response=}")
+    print(f"{final_response[0]['content']=}")
     # tool_name = chat.choices[0].message.tool_calls[0].function.name    
     # if not chat.choices[0].message.tool_calls or len(chat.choices[0].message.tool_calls) == 0:
     #     print(chat.choices[0].message.content)
