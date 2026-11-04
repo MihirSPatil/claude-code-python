@@ -21,6 +21,22 @@ def main():
     chat = client.chat.completions.create(
         model="anthropic/claude-haiku-4.5",
         messages=[{"role": "user", "content": args.p}],
+        tools=[
+            {
+                "name": "ReadFile",
+                "description": "Reads the contents of a file.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "filePath": {
+                            "type": "string",
+                            "description": "Absolute path, or a path relative to the agent's current working directory."
+                        }
+                    },
+                    "required": ["filePath"]
+                }
+            }
+        ],
     )
 
     if not chat.choices or len(chat.choices) == 0:
