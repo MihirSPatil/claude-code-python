@@ -22,7 +22,7 @@ def main():
         model="anthropic/claude-haiku-4.5",
         messages=[{"role": "user", "content": args.p}],
         tools=[
-            { type: "function",
+            { "type": "function",
              "function": {
                 "name": "ReadFile",
                 "description": "Reads the contents of a file.",
