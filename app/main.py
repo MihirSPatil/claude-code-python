@@ -50,16 +50,19 @@ def main():
     final_response = []
     while True:
         final_response.append(chat.choices[0].message.content)
-
+        print("in while loop")
         if not chat.choices[0].message.tool_calls or len(chat.choices[0].message.tool_calls) == 0:
+            print("no tool calls, exiting")
             print(final_response)
             exit(0)
         # tool_name = chat.choices[0].message.tool_calls[0].function.name
         for tool_call in chat.choices[0].message.tool_calls:
+            print(f"tool call: {tool_call.function.name}")
             if tool_call.function.name == "ReadFile":
                 tool_args = json.loads(tool_call.function.arguments)
                 with open(tool_args["file_path"], "r") as f:
                     file_content = f.read()
+                print("appending tool response to final_response")
                 final_response.append({"role": "tool", "tool_call_id": tool_call.id, "content": file_content})
 
 if __name__ == "__main__":
