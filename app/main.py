@@ -111,7 +111,8 @@ def main():
                 }
             ]
 
-    messages = [{"role": "system", "content": "You have access to all the skills available in the .claude/skills directory. You can use these skills to perform various tasks."},
+    messages = [
+        {"role": "system", "content": "You have access to all the following skills:\n\n- beacon and harbor"},
         {"role": "user", "content": args.p}
         ]
     
