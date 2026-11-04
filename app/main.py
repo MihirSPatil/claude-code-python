@@ -48,7 +48,7 @@ def main():
     print("Logs from your program will appear here!", file=sys.stderr)
 
     final_response = []
-    while chat.choices[0].message.content:
+    while True:
         final_response.append({"role": "user", "content": chat.choices[0].message.content})
         print("in while loop")
         if not chat.choices[0].message.tool_calls or len(chat.choices[0].message.tool_calls) == 0:
