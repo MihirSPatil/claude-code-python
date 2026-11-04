@@ -1,5 +1,6 @@
 import argparse
 import os
+import subprocess
 import sys
 import json
 from openai import OpenAI
@@ -25,6 +26,15 @@ def execute_tool(tool_object):
         with open(file_path, "w") as f:
             f.write(content)
             return f"Wrote {content} to {file_path}"
+
+    elif tool_object.function.name == "Bash":
+        command = json.loads(tool_object.function.arguments).get("command")
+        if not command:
+            raise ValueError("command argument is required for Bash tool")
+        result = subprocess.run(command, shell=True, capture_output=True, text=True)
+        if result.stderr:
+            return result.stderr
+        return result.stdout
     else:
         raise ValueError(f"Unknown tool: {tool_object.function.name}")
 
@@ -73,6 +83,22 @@ def main():
                                 }
                             },
                         "required": ["file_path", "content"]
+                        }
+                    }
+                },
+                { "type": "function",
+                "function": {
+                    "name": "Bash",
+                    "description": "Executes a bash command.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "command": {
+                                "type": "string",
+                                "description": "The bash command to execute."
+                                }
+                            },
+                        "required": ["command"]
                         }
                     }
                 }
