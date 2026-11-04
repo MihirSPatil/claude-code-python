@@ -61,7 +61,7 @@ def main():
             raise RuntimeError("no choices in response")
 
         response = chat.choices[0].message
-        messages.append({"role": response.role, "content": response.content})
+        messages.append(response)
         if not chat.choices[0].message.tool_calls or len(chat.choices[0].message.tool_calls) == 0:
             print(response.content)
             exit(0)
