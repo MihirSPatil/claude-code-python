@@ -67,6 +67,7 @@ def main():
             for tool_call in chat.choices[0].message.tool_calls:
                 executed_result = execute_tool(tool_call.function.name, json.loads(tool_call.function.arguments))
             final_response.append({"role": "tool", "tool_call_id": tool_call.id, "content": executed_result})
+            print(f"{executed_result=}")
             tool_call_count -= 1
 
     # tool_name = chat.choices[0].message.tool_calls[0].function.name    
