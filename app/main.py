@@ -22,7 +22,8 @@ def main():
         model="anthropic/claude-haiku-4.5",
         messages=[{"role": "user", "content": args.p}],
         tools=[
-            {
+            { type: "function",
+             "function": {
                 "name": "ReadFile",
                 "description": "Reads the contents of a file.",
                 "parameters": {
@@ -31,9 +32,10 @@ def main():
                         "filePath": {
                             "type": "string",
                             "description": "Absolute path, or a path relative to the agent's current working directory."
-                        }
-                    },
+                            }
+                        },
                     "required": ["filePath"]
+                    }
                 }
             }
         ],
