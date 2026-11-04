@@ -11,7 +11,7 @@ BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v
 def execute_tool(tool_object):
     if tool_object.function.name == "ReadFile":
         print(f"Executing ReadFile tool with arguments: {tool_object.function.arguments}", file=sys.stderr)
-        file_path = json.loads(tool_object.function.arguments)
+        file_path = json.loads(tool_object.function.arguments).get("file_path")
         if not file_path:
             raise ValueError("file_path argument is required for ReadFile tool")
         with open(file_path, "r") as f:
@@ -47,7 +47,7 @@ def main():
                         }
                     }
                 }
-            ],
+            ]
 
     messages = [{"role": "user", "content": args.p}]
     
