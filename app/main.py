@@ -59,7 +59,7 @@ def main():
     print("Logs from your program will appear here!", file=sys.stderr)
 
     response = []
-    print(chat.choices[0].messages)
+    print(chat.choices[0].message)
     # response.append(chat.choices[0].messages)
 
     # tool_name = chat.choices[0].message.tool_calls[0].function.name    
