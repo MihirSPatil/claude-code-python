@@ -59,11 +59,41 @@ def main():
     print("Logs from your program will appear here!", file=sys.stderr)
 
     response = []
-    print(chat.choices[0].message)
+    print(chat)
+    # response.append({"role": "user", "content": chat.choices[0].message.content})
+    # while True:
+    #     response = client.chat.completetions.create(
+    #         model="anthropic/claude-haiku-4.5",
+    #         messages=[{"role": "user", "content": args.p}],
+    #         tools=[
+    #             { "type": "function",
+    #              "function": {
+    #                 "name": "ReadFile",
+    #                 "description": "Reads the contents of a file.",
+    #                 "parameters": {
+    #                     "type": "object",
+    #                     "properties": {
+    #                         "file_path": {
+    #                             "type": "string",
+    #                             "description": "Absolute path, or a path relative to the agent's current working directory."
+    #                             }
+    #                         },
+    #                     "required": ["file_path"]
+    #                     }
+    #                 }
+    #             }
+    #         ],
+    #     )
 
-    for tool_call in chat.choices[0].message.tool_calls:
-        tool_response = execute_tool(tool_call)
-        print(f"{tool_response=}")
+    #     response.choices[0].message.append
+
+    #     if not response.choices[0].message.tool_call or len(response.choices[0].message.tool_call) == 0:
+    #         print(response.choices[0].message.content)
+    # if not chat.choices[0].message.tool_calls:
+    #     print(f"{chat.choices[0].message.tool_calls=}")
+    # for tool_call in chat.choices[0].message.tool_calls:
+    #     tool_response = execute_tool(tool_call)
+    #     print(f"{tool_response=}")
     # response.append(chat.choices[0].messages)
 
     # tool_name = chat.choices[0].message.tool_calls[0].function.name    
