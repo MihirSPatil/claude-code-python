@@ -65,7 +65,7 @@ def main():
         print(f"{messages=}")
         if not chat.choices[0].message.tool_calls or len(chat.choices[0].message.tool_calls) == 0:
             print(response.content)
-            break
+            exit(0)
         else:
             for tool_call in chat.choices[0].message.tool_calls:
                 tool_response = execute_tool(tool_call)
