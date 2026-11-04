@@ -48,7 +48,6 @@ def main():
     print("Logs from your program will appear here!", file=sys.stderr)
 
     # TODO: Uncomment the following line to pass the first stage
-    # print(chat.choices[0].message.content)
     # tool_name = chat.choices[0].message.tool_calls[0].function.name
     
     if chat.choices[0].message.tool_calls and len(chat.choices[0].message.tool_calls) > 0:
@@ -57,7 +56,7 @@ def main():
             file_content = f.read()
         print(file_content)
     else:
-        exit(0)
+        print(chat.choices[0].message.content)
 
 
 if __name__ == "__main__":
