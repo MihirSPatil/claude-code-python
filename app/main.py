@@ -52,7 +52,7 @@ def main():
     tool_name = chat.choices[0].message.tool_calls[0].function.name
     tool_args = chat.choices[0].message.tool_calls[0].function.arguments
     print(f"{tool_name=}")
-    print(f"{tool_args['file_path']=}")
+    print(f"{tool_args=}")
     with open(tool_args["file_path"], "r") as f:
         file_content = f.read()
     print(f"{file_content=}")
