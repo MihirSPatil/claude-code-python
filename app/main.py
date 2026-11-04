@@ -61,10 +61,10 @@ def main():
     response = []
     print("before", chat)
     while True:
-        response = {"role": "user", "content": chat.choices[0].message.content}
-        chat.choices[0].message.append(response)
+        response.append(chat.choices[0].message)
         break
     print("after", chat)
+    print(f"{response=}")
     # response.append({"role": "user", "content": chat.choices[0].message.content})
     # while True:
     #     response = client.chat.completetions.create(
