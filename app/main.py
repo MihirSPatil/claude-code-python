@@ -48,16 +48,19 @@ def main():
     print("Logs from your program will appear here!", file=sys.stderr)
 
     final_response = []
-    if not chat.choices[0].message.tool_calls or len(chat.choices[0].message.tool_calls) == 0:
-            final_response.append(chat.choices[0].message.content)
+    while True:
+        final_response.append(chat.choices[0].message.content)
 
-    # tool_name = chat.choices[0].message.tool_calls[0].function.name
-    else:
-        tool_args = json.loads(chat.choices[0].message.tool_calls[0].function.arguments)
-        with open(tool_args["file_path"], "r") as f:
-            file_content = f.read()
-        final_response.append(file_content)
-    print(final_response)
+        if not chat.choices[0].message.tool_calls or len(chat.choices[0].message.tool_calls) == 0:
+            print(final_response)
+            exit(0)
+        # tool_name = chat.choices[0].message.tool_calls[0].function.name
+        for tool_call in chat.choices[0].message.tool_calls:
+            if tool_call.function.name == "ReadFile":
+                tool_args = json.loads(tool_call.function.arguments)
+                with open(tool_args["file_path"], "r") as f:
+                    file_content = f.read()
+                final_response.append({"role": "tool", "tool_call_id": tool_call.id, "content": file_content})
 
 if __name__ == "__main__":
     main()
