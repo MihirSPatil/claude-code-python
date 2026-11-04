@@ -4,7 +4,6 @@ import subprocess
 import sys
 import json
 from openai import OpenAI
-import yaml
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
 BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
@@ -39,13 +38,13 @@ def execute_tool(tool_object):
     else:
         raise ValueError(f"Unknown tool: {tool_object.function.name}")
 
-def read_yaml_file(file_path):
-    with open(file_path, "r") as f:
-        return yaml.safe_load(f)
+# def read_yaml_file(file_path):
+#     with open(file_path, "r") as f:
+#         return yaml.safe_load(f)
 
-def write_yaml_file(file_path, data):
-    with open(file_path, "w") as f:
-        yaml.safe_dump(data, f)
+# def write_yaml_file(file_path, data):
+#     with open(file_path, "w") as f:
+#         yaml.safe_dump(data, f)
 
 def main():
     parser = argparse.ArgumentParser()
