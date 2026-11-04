@@ -111,7 +111,9 @@ def main():
                 }
             ]
 
-    messages = [{"role": "user", "content": args.p}]
+    messages = [{"role": "system", "content": "You have access to all the skills available in the .claude/skills directory. You can use these skills to perform various tasks."},
+        {"role": "user", "content": args.p}
+        ]
     
     while True:
         chat = client.chat.completions.create(
