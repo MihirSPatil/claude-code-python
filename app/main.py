@@ -50,20 +50,19 @@ def main():
     for skill_path in skills_list:
         frontmatter = {}
         body = {}
-        with open(skill_path, "r") as f:
-            skill_content = f.read()
-            lines = skill_content.splitlines()
-            for line in lines:
-                if line.startswith("---"):
-                    continue
-                elif line.startswith("name:"):
-                    frontmatter["name"] = line.split("name:")[1].strip()
-                elif line.startswith("description:"):
-                    frontmatter["description"] = line.split("description:")[1].strip()
-                else:
-                    body["content"] = line
-        skills[frontmatter["name"]] = frontmatter
-        skills[frontmatter["name"]]["body"] = body
+        skill_content = skill_path.read_text()
+        if skill_content.startswith("---"):
+                parts = skill_content.split("---", 2)
+                if len(parts) >= 3:
+                    frontmatter_content = parts[1].strip()
+                    body_content = parts[2].strip()
+                    for line in frontmatter_content.splitlines():
+                        if ":" in line:
+                            key, value = line.split(":", 1)
+                            frontmatter[key.strip()] = value.strip()
+                    name = frontmatter.get("name")
+                    if name:
+                        skills[name] = {"description": frontmatter.get("description", ""), "body": body_content}
 
     system_message = {"role": "system", "content": f"You have access to the following skills:\n\n" + "\n".join(f"- {skill_name}: {skill_info['description']}" for skill_name, skill_info in skills.items())}
     user_message = {"role": "user", "content": args.p}
