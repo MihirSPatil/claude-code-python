@@ -49,7 +49,7 @@ def main():
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
-    skills_list = list(Path(".claude/skills").rglob("*.md"))
+    skills_list = list(Path(args.p).rglob("*.md"))
     skills = {}
     for skill_path in skills_list:
         frontmatter = {}
