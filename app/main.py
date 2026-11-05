@@ -63,11 +63,11 @@ def body_parser(skills, prompt):
                 remainder = prompt[len(prefix):].split()
                 remainder_dict = {f"{idx}" : val for idx, val in enumerate(remainder)}
                 if "$ARGUMENT" in body:         
-                    body.replace("$ARGUMENTS", "".join(str(val) for val in remainder_dict.values()), -1)
+                    substituted_body = body.replace("$ARGUMENTS", "".join(str(val) for val in remainder_dict.values()), -1)
                 else:
                     for idx, val in remainder_dict.items():
-                        body.replace(f"${idx}", "".join(str(val)))
-    return body
+                        substituted_body = body.replace(f"${idx}", "".join(str(val)))
+    return substituted_body
 
 def main():
     parser = argparse.ArgumentParser()
