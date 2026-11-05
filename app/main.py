@@ -3,7 +3,7 @@ import os
 import subprocess
 import sys
 import json
-from collections import deque
+from pathlib import Path
 from openai import OpenAI
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
@@ -48,6 +48,29 @@ def main():
         raise RuntimeError("OPENROUTER_API_KEY is not set")
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
+
+    skills_list = list(Path(".claude/skills").rglob("*.md"))
+    skills = {}
+    for skill_path in skills_list:
+        frontmatter = {}
+        body = {}
+        with open(skill_path, "r") as f:
+            skill_content = f.read()
+            lines = skill_content.splitlines()
+            for line in lines:
+                if line.startswith("---"):
+                    continue
+                if line.startswith("name:"):
+                    frontmatter["name"] = line.split("name:")[1].strip()
+                if line.startswith("description:"):
+                    frontmatter["description"] = line.split("description:")[1].strip()
+                else:
+                    body["content"] = line
+        skills[frontmatter["name"]] = frontmatter
+        skills[frontmatter["name"]]["body"] = body
+
+    system_message = {"role": "system", "content": f"You have access to the following skills:\n\n" + "\n".join(f"- {skill_name}: {skill_info['description']}" for skill_name, skill_info in skills.items())}
+    user_message = {"role": "user", "content": args.p}
 
     tools = [
                 { "type": "function",
@@ -105,7 +128,8 @@ def main():
             ]
     
     messages = [
-        {"role": "user", "content": args.p}
+        system_message,
+        user_message
         ]
 
     while True:
