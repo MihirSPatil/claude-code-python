@@ -3,8 +3,7 @@ import os
 import subprocess
 import sys
 import json
-from pathlib import Path
-import markdown
+from collections import deque
 from openai import OpenAI
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
@@ -39,19 +38,6 @@ def execute_tool(tool_object):
         return result.stdout
     else:
         raise ValueError(f"Unknown tool: {tool_object.function.name}")
-
-
-def read_md_files(file_path):
-    with open(file_path, "r") as f:
-        return markdown.markdown(f.read())
-
-# def read_yaml_file(file_path):
-#     with open(file_path, "r") as f:
-#         return yaml.safe_load(f)
-
-# def write_yaml_file(file_path, data):
-#     with open(file_path, "w") as f:
-#         yaml.safe_dump(data, f)
 
 def main():
     parser = argparse.ArgumentParser()
@@ -117,16 +103,10 @@ def main():
                     }
                 }
             ]
-
+    
     messages = [
         {"role": "user", "content": args.p}
         ]
-
-    for skill in Path("./claude/skills").glob("*.md"):
-        skill_name = skill.stem
-        skill_description = read_md_files(skill)
-        messages.append({"role": "system", "content": f"You have access to the following skills:\n\n{skill_name}\nDescription: {skill_description}"})
-    print(f"{messages=}")
 
     while True:
         chat = client.chat.completions.create(
