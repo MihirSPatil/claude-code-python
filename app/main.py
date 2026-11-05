@@ -49,7 +49,6 @@ def main():
     skills = {}
     for skill_path in skills_list:
         frontmatter = {}
-        body = {}
         skill_content = skill_path.read_text()
         if skill_content.startswith("---"):
                 parts = skill_content.split("---", 2)
@@ -64,7 +63,17 @@ def main():
                     if name:
                         skills[name] = {"description": frontmatter.get("description", ""), "body": body_content}
 
-    system_message = {"role": "system", "content": f"You have access to the following skills:\n\n" + "\n".join(f"- {skill_name}: {skill_info['description']}" for skill_name, skill_info in skills.items())}
+    user_prompt = args.p
+    for skill_name, skill_info in skills.items():
+        prefix = f"/{skill_name}"
+        if user_prompt == prefix or user_prompt.startswith(f"{prefix} "):
+            remainder = user_prompt[len(prefix):].strip()
+            body = skill_info["body"]
+            user_prompt = f"{body}\n{remainder}".strip() if remainder else body
+            break
+    if skills:
+            system_message = {"role": "system", "content": f"You have access to the following skills:\n\n" + "\n".join(f"- {skill_name}: {skill_info['description']}" for skill_name, skill_info in skills.items())}
+        
     user_message = {"role": "user", "content": args.p}
 
     tools = [
