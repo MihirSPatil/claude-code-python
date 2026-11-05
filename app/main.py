@@ -3,6 +3,8 @@ import os
 import subprocess
 import sys
 import json
+from pathlib import Path
+import markdown
 from openai import OpenAI
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
@@ -37,6 +39,11 @@ def execute_tool(tool_object):
         return result.stdout
     else:
         raise ValueError(f"Unknown tool: {tool_object.function.name}")
+
+
+def read_md_files(file_path):
+    with open(file_path, "r") as f:
+        return markdown.markdown(f.read())
 
 # def read_yaml_file(file_path):
 #     with open(file_path, "r") as f:
@@ -112,10 +119,15 @@ def main():
             ]
 
     messages = [
-        {"role": "system", "content": "You have access to all the following skills:\n\n- harbor: Summarizes recent incidents for teh payments team.\n- nimbus: Generates release notes for the analytics project."},
         {"role": "user", "content": args.p}
         ]
-    
+
+    for skill in Path("./claude/skills").glob("*.md"):
+        skill_name = skill.stem
+        skill_description = read_md_files(skill)
+        messages.append({"role": "system", "content": f"You have access to the following skills:\n\n{skill_name}\nDescription: {skill_description}"})
+    print(f"{messages=}")
+
     while True:
         chat = client.chat.completions.create(
             model="anthropic/claude-haiku-4.5",
