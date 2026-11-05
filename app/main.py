@@ -35,9 +35,7 @@ def execute_tool(tool_object):
         result = subprocess.run(command, shell=True, capture_output=True, text=True)
         if result.stderr:
             return result.stderr
-        return result.stdout
-    else:
-        raise ValueError(f"Unknown tool: {tool_object.function.name}")
+        return result.stdout if result.stdout else result.stderr
 
 def main():
     parser = argparse.ArgumentParser()
