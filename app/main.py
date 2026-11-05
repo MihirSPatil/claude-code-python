@@ -35,17 +35,7 @@ def execute_tool(tool_object):
         result = subprocess.run(command, shell=True, capture_output=True, text=True)
         return result.stdout if result.stdout else result.stderr
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("-p", required=True)
-    args = parser.parse_args()
-
-    if not API_KEY:
-        raise RuntimeError("OPENROUTER_API_KEY is not set")
-
-    client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
-
-    skills_list = list(Path(".claude/skills/").rglob("*.md"))
+def parse_skills(skills_list):
     skills = {}
     for skill_path in skills_list:
         frontmatter = {}
@@ -62,8 +52,23 @@ def main():
                     name = frontmatter.get("name")
                     if name:
                         skills[name] = {"description": frontmatter.get("description", ""), "body": body_content}
+    return skills
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("-p", required=True)
+    args = parser.parse_args()
+
+    if not API_KEY:
+        raise RuntimeError("OPENROUTER_API_KEY is not set")
+
+    client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
+
+    skills_list = list(Path(".claude/skills/").rglob("*.md"))
+    skills = parse_skills(skills_list)
 
     user_prompt = args.p
+    
     for skill_name, skill_info in skills.items():
         prefix = f"/{skill_name}"
         if user_prompt == prefix or user_prompt.startswith(f"{prefix} "):
