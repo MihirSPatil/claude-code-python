@@ -3,6 +3,7 @@ import os
 import subprocess
 import sys
 import json
+import re
 from pathlib import Path
 from openai import OpenAI
 
@@ -54,6 +55,17 @@ def parse_skills(skills_list):
                         skills[name] = {"description": frontmatter.get("description", ""), "body": body_content}
     return skills
 
+def body_parser(skills, prompt):
+    for skill_name, skill_info in skills.items():
+            prefix = f"/{skill_name}"
+            body = skill_info["body"]
+            if prompt == prefix or prompt.startswith(f"{prefix} "):
+                remainder = prompt[len(prefix):].split()
+                if re.search(r'\$\d+', remainder):
+                    remainder_dict = {f"{idx}" : val for idx, val in enumerate(remainder)}            
+                    return re.sub(r'\$\d+', lambda m: remainder_dict.get(m.group(0), m.group(0)), body)
+                return body.replace("$ARGUMENTS", "".join(str(val) for val in remainder_dict.values()), -1)
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("-p", required=True)
@@ -64,23 +76,10 @@ def main():
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
+    user_prompt = args.p
     skills_list = list(Path(".claude/skills/").rglob("*.md"))
     skills = parse_skills(skills_list)
-
-    user_prompt = args.p
-
-    for skill_name, skill_info in skills.items():
-        prefix = f"/{skill_name}"
-        if user_prompt == prefix or user_prompt.startswith(f"{prefix} "):
-            remainder = user_prompt[len(prefix):].split()
-            remainder_dict = {f"{idx}" : val for idx, val in enumerate(remainder)}            
-            body = skill_info["body"]
-            print(f"{body=}")
-            substituted_body = body.replace("$ARGUMENTS", "".join(str(val) for val in remainder_dict.values()), -1)
-            print(f"{substituted_body=}")
-            user_prompt = f"{substituted_body}" if remainder else body
-            print(f"{user_prompt=}")
-            break
+    user_prompt = body_parser(skills, user_prompt)
 
     messages = []
     if skills:
