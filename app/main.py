@@ -73,13 +73,12 @@ def main():
         prefix = f"/{skill_name}"
         if user_prompt == prefix or user_prompt.startswith(f"{prefix} "):
             remainder = user_prompt[len(prefix):].split()
-            remainder_dict = {f"{idx}" : val for idx, val in enumerate(remainder)}
-            
-            print(f"{remainder_dict=}")
+            remainder_dict = {f"{idx}" : val for idx, val in enumerate(remainder)}            
             body = skill_info["body"]
             print(f"{body=}")
-            print(body.replace("$ARGUMENTS", "".join(str(val) for val in remainder_dict.values()), -1))
-            user_prompt = f"{body}\n{remainder}".strip() if remainder else body
+            substituted_body = body.replace("$ARGUMENTS", "".join(str(val) for val in remainder_dict.values()), -1)
+            print(f"{substituted_body=}")
+            user_prompt = f"{substituted_body}" if remainder else body
             print(f"{user_prompt=}")
             break
 
