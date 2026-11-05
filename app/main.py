@@ -71,10 +71,14 @@ def main():
             body = skill_info["body"]
             user_prompt = f"{body}\n{remainder}".strip() if remainder else body
             break
+
+    messages = []
     if skills:
             system_message = {"role": "system", "content": f"You have access to the following skills:\n\n" + "\n".join(f"- {skill_name}: {skill_info['description']}" for skill_name, skill_info in skills.items())}
+            messages.append(system_message)
         
     user_message = {"role": "user", "content": user_prompt}
+    messages.append(user_message)
 
     tools = [
                 { "type": "function",
@@ -131,10 +135,6 @@ def main():
                 }
             ]
     
-    messages = [
-        system_message,
-        user_message
-        ]
 
     while True:
         chat = client.chat.completions.create(
