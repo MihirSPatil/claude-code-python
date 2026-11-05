@@ -57,16 +57,17 @@ def parse_skills(skills_list):
 
 def body_parser(skills, prompt):
     for skill_name, skill_info in skills.items():
-            prefix = f"/{skill_name}"
-            body = skill_info["body"]
-            if prompt == prefix or prompt.startswith(f"{prefix} "):
-                remainder = prompt[len(prefix):].split()
-                remainder_dict = {f"{idx}" : val for idx, val in enumerate(remainder)}
-                if "$ARGUMENT" in body:         
-                    substituted_body = body.replace("$ARGUMENTS", "".join(str(val) for val in remainder_dict.values()), -1)
-                else:
-                    for idx, val in remainder_dict.items():
-                        substituted_body = body.replace(f"${idx}", "".join(str(val)))
+        prefix = f"/{skill_name}"
+        body = skill_info["body"]
+        if prompt == prefix or prompt.startswith(f"{prefix} "):
+            remainder = prompt[len(prefix):].split()
+            remainder_dict = {f"{idx}" : val for idx, val in enumerate(remainder)}
+            if "$ARGUMENTS" in body:         
+                substituted_body = body.replace("$ARGUMENTS", "".join(str(val) for val in remainder_dict.values()), -1)
+            else:
+                substituted_body = body
+                for idx, val in reversed(remainder_dict.items()):
+                    substituted_body = body.replace(f"${idx}", "".join(str(val)))
     return substituted_body
 
 def main():
