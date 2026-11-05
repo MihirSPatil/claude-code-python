@@ -72,7 +72,7 @@ def main():
     for skill_name, skill_info in skills.items():
         prefix = f"/{skill_name}"
         if user_prompt == prefix or user_prompt.startswith(f"{prefix} "):
-            remainder = list(user_prompt[len(prefix):].strip())
+            remainder = user_prompt[len(prefix):].strip()
             print(f"{remainder=}")
             body = skill_info["body"]
             print(f"{body=}")
