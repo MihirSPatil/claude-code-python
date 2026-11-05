@@ -78,7 +78,7 @@ def main():
             print(f"{remainder_dict=}")
             body = skill_info["body"]
             print(f"{body=}")
-            print(body.replace("$ARGUMENTS", str(remainder_dict.items()), -1))
+            print(body.replace("$ARGUMENTS", str(remainder_dict.values()), -1))
             user_prompt = f"{body}\n{remainder}".strip() if remainder else body
             print(f"{user_prompt=}")
             break
