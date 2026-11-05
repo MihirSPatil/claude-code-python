@@ -11,14 +11,14 @@ BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v
 
 
 def execute_tool(tool_object):
-    if tool_object.function.name == "ReadFile":
+    if tool_object.function.name == "Read":
         file_path = json.loads(tool_object.function.arguments).get("file_path")
         if not file_path:
             raise ValueError("file_path argument is required for ReadFile tool")
         with open(file_path, "r") as f:
             return f.read()
 
-    elif tool_object.function.name == "WriteFile":
+    elif tool_object.function.name == "Write":
         args = json.loads(tool_object.function.arguments)
         file_path = args.get("file_path")
         content = args.get("content")
@@ -60,9 +60,9 @@ def main():
             for line in lines:
                 if line.startswith("---"):
                     continue
-                if line.startswith("name:"):
+                elif line.startswith("name:"):
                     frontmatter["name"] = line.split("name:")[1].strip()
-                if line.startswith("description:"):
+                elif line.startswith("description:"):
                     frontmatter["description"] = line.split("description:")[1].strip()
                 else:
                     body["content"] = line
@@ -75,7 +75,7 @@ def main():
     tools = [
                 { "type": "function",
                 "function": {
-                    "name": "ReadFile",
+                    "name": "Read",
                     "description": "Reads the contents of a file.",
                     "parameters": {
                         "type": "object",
@@ -91,7 +91,7 @@ def main():
                 },
                 { "type": "function",
                 "function": {
-                    "name": "WriteFile",
+                    "name": "Write",
                     "description": "Writes content to a file.",
                     "parameters": {
                         "type": "object",
