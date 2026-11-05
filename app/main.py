@@ -11,14 +11,14 @@ BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v
 
 
 def execute_tool(tool_object):
-    if tool_object.function.name == "Read":
+    if tool_object.function.name == "ReadFile":
         file_path = json.loads(tool_object.function.arguments).get("file_path")
         if not file_path:
             raise ValueError("file_path argument is required for ReadFile tool")
         with open(file_path, "r") as f:
             return f.read()
 
-    elif tool_object.function.name == "Write":
+    elif tool_object.function.name == "WriteFile":
         args = json.loads(tool_object.function.arguments)
         file_path = args.get("file_path")
         content = args.get("content")
@@ -33,8 +33,6 @@ def execute_tool(tool_object):
         if not command:
             raise ValueError("command argument is required for Bash tool")
         result = subprocess.run(command, shell=True, capture_output=True, text=True)
-        if result.stderr:
-            return result.stderr
         return result.stdout if result.stdout else result.stderr
 
 def main():
@@ -73,14 +71,14 @@ def main():
     tools = [
                 { "type": "function",
                 "function": {
-                    "name": "Read",
-                    "description": "Read and return the contents of a file.",
+                    "name": "ReadFile",
+                    "description": "Reads the contents of a file.",
                     "parameters": {
                         "type": "object",
                         "properties": {
                             "file_path": {
                                 "type": "string",
-                                "description": "The path to the file to read"
+                                "description": "Absolute path, or a path relative to the agent's current working directory."
                                 }
                             },
                         "required": ["file_path"]
@@ -89,14 +87,14 @@ def main():
                 },
                 { "type": "function",
                 "function": {
-                    "name": "Write",
-                    "description": "Write content to a file",
+                    "name": "WriteFile",
+                    "description": "Writes content to a file.",
                     "parameters": {
                         "type": "object",
                         "properties": {
                             "file_path": {
                                 "type": "string",
-                                "description": "The path of the file to write to"
+                                "description": "Absolute path, or a path relative to the agent's current working directory."
                                 },
                             "content": {
                                 "type": "string",
