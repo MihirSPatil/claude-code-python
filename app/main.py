@@ -58,7 +58,7 @@ def body_parser(skills, prompt):
     prev_idx = 0
 
     if not prompt.startswith("/"):
-        return prompt
+        return {prompt}
     split_prompt = prompt.split()
 
     for idx, token in enumerate(split_prompt, start=1):
@@ -70,7 +70,7 @@ def body_parser(skills, prompt):
     for cmd in skill_cmd:
         if cmd not in skills:
             # print(f"{prompt=}")
-            return prompt
+            return {prompt}
         skill_body = skills[cmd]["body"]
         
         if "$ARGUMENTS" in skill_body:
