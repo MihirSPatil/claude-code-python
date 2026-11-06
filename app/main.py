@@ -67,21 +67,22 @@ def body_parser(skills, prompt):
             prev_idx += 1
         else:
             args.append(token)
-    print(f"{skill_cmd=}\n{args=}")
+    # print(f"{skill_cmd=}\n{args=}")
     for cmd in skill_cmd:
         if cmd not in skills:
             return prompt
         skill_body = skills[cmd]["body"]
         
         if "$ARGUMENTS" in skill_body:
-            print(f"{skill_body=}")
             skill_body = skill_body.replace("$ARGUMENTS", " ".join(args))
 
         for idx, val in reversed(list(enumerate(args))):
             skill_body = skill_body.replace(f"${idx}", val)
 
+        print(f"{skill_body=}")
         body[cmd] = skill_body
     print(f"{body=}")
+    exit(0)
     return body
 
 def main():
