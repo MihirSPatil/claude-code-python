@@ -174,11 +174,79 @@ def main():
         raise RuntimeError("OPENROUTER_API_KEY is not set")
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
+    tools = [
+            { "type": "function",
+            "function": {
+                "name": "ReadFile",
+                "description": "Reads the contents of a file.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "file_path": {
+                            "type": "string",
+                            "description": "Absolute path, or a path relative to the agent's current working directory."
+                            }
+                        },
+                    "required": ["file_path"]
+                    }
+                }
+            },
+            { "type": "function",
+            "function": {
+                "name": "WriteFile",
+                "description": "Writes content to a file.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "file_path": {
+                            "type": "string",
+                            "description": "Absolute path, or a path relative to the agent's current working directory."
+                            },
+                        "content": {
+                            "type": "string",
+                            "description": "The content to write to the file."
+                            }
+                        },
+                    "required": ["file_path", "content"]
+                    }
+                }
+            },
+            { "type": "function",
+            "function": {
+                "name": "Bash",
+                "description": "Executes a bash command.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "command": {
+                            "type": "string",
+                            "description": "The bash command to execute."
+                            }
+                        },
+                    "required": ["command"]
+                    }
+                }
+            },
+            {"type": "function",
+                "function": {
+                    "name": "Skill",
+                    "description": "Load a skill's instructions into the conversation",
+                    "parameters": {
+                        "type": "object",
+                        "required": ["name"],
+                        "properties": {
+                            "name": {"type": "string", "description": " The name of the skill to use"},
+                            "args": {"type": "string", "description": "Optional arguments for the skill"}
+                        }
+                    }
+                }
+            }
+        ]
 
     user_prompts = args.p
     skills_list = list(Path(".claude/skills/").rglob("*.md"))
     skills = parse_skills(skills_list)
-    user_prompts = user_prompts if not user_prompts.startswith("/") else body_parser(skills, user_prompts)
+    user_prompts = user_prompts if not user_prompts.startswith("/") else body_parser(skills, user_prompts, client, tools)
 
     messages = []
     if skills:
@@ -192,75 +260,6 @@ def main():
     else: 
         user_message = {"role": "user", "content": user_prompts}
         messages.append(user_message)
-    
-    tools = [
-                { "type": "function",
-                "function": {
-                    "name": "ReadFile",
-                    "description": "Reads the contents of a file.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "file_path": {
-                                "type": "string",
-                                "description": "Absolute path, or a path relative to the agent's current working directory."
-                                }
-                            },
-                        "required": ["file_path"]
-                        }
-                    }
-                },
-                { "type": "function",
-                "function": {
-                    "name": "WriteFile",
-                    "description": "Writes content to a file.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "file_path": {
-                                "type": "string",
-                                "description": "Absolute path, or a path relative to the agent's current working directory."
-                                },
-                            "content": {
-                                "type": "string",
-                                "description": "The content to write to the file."
-                                }
-                            },
-                        "required": ["file_path", "content"]
-                        }
-                    }
-                },
-                { "type": "function",
-                "function": {
-                    "name": "Bash",
-                    "description": "Executes a bash command.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "command": {
-                                "type": "string",
-                                "description": "The bash command to execute."
-                                }
-                            },
-                        "required": ["command"]
-                        }
-                    }
-                },
-                {"type": "function",
-                 "function": {
-                     "name": "Skill",
-                     "description": "Load a skill's instructions into the conversation",
-                     "parameters": {
-                         "type": "object",
-                         "required": ["name"],
-                         "properties": {
-                             "name": {"type": "string", "description": " The name of the skill to use"},
-                             "args": {"type": "string", "description": "Optional arguments for the skill"}
-                         }
-                     }
-                 }
-                }
-            ]
     
     while True:
         chat = client.chat.completions.create(
@@ -279,7 +278,7 @@ def main():
             exit(0)
         else:
             for tool_call in chat.choices[0].message.tool_calls:
-                tool_response = execute_tool(tool_call, skills)
+                tool_response = execute_tool(tool_call, skills, client, tools)
                 messages.append({"role": "tool", "content": tool_response, "tool_call_id": tool_call.id})
 
 if __name__ == "__main__":
