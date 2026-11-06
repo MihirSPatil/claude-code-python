@@ -54,23 +54,32 @@ def parse_skills(skills_list):
     return skills
 
 def body_parser(skills, prompt):
+    skill_cmd, args = [], []
+    prev_idx = 0
+
     if not prompt.startswith("/"):
         return prompt
-    # generalize this for more than just one skill - like daisy chaining which breaks if there is one non-slash token
-    print(f"{prompt=}")
-    cmd = prompt.rpartition(" ")
-    print(f"{cmd=}")
-    if cmd not in skills:
-        return prompt
-    body = skills[cmd]["body"]
-    remainder = cmd[2:].split()
+    split_prompt = prompt.split()
 
-    if "$ARGUMENTS" in body:
-        return body.replace("$ARGUMENTS", " ".join(remainder))
+    for idx, token in enumerate(split_prompt, start=1):
+        if token.startswith("/") and idx - prev_idx == 1:
+            skill_cmd.append(token.strip("/"))
+            prev_idx += 1
+        else:
+            args.append(token)
+    for cmd in skill_cmd:
+        if cmd not in skills:
+            return prompt
+        body = skills[cmd]["body"]
+        remainder = cmd[2:].split()
 
-    for idx, val in reversed(list(enumerate(remainder))):
-        body = body.replace(f"${idx}", val)
+        if "$ARGUMENTS" in body:
+            return body.replace("$ARGUMENTS", " ".join(remainder))
 
+        for idx, val in reversed(list(enumerate(remainder))):
+            body = body.replace(f"${idx}", val)
+
+    print(f"{body=}")
     return body
 
 def main():
