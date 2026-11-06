@@ -81,8 +81,8 @@ def body_parser(skills, prompt):
 
         # print(f"{skill_body=}")
         body[cmd] = skill_body
-    print(f"{body=}")
-    exit(0)
+    # print(f"{body=}")
+    # exit(0)
     return body
 
 def main():
