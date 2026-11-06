@@ -9,7 +9,7 @@ API_KEY = os.getenv("OPENROUTER_API_KEY")
 BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
 
 
-def execute_tool(tool_object):
+def execute_tool(tool_object, skills):
     if tool_object.function.name == "ReadFile":
         file_path = json.loads(tool_object.function.arguments).get("file_path")
         if not file_path:
@@ -35,9 +35,8 @@ def execute_tool(tool_object):
         return result.stdout if result.stdout else result.stderr
 
     elif tool_object.function.name == "Skill":
-        skill_args = json.loads(tool_object.function.arguments)
-        skill_name = tool_object.function.name
-        print(f"{skill_name=}, {skill_args=}")
+        skill_id = json.loads(tool_object.function.arguments)
+        return skills[skill_id]["body"]
 
 
 def parse_skills(skills_list):
@@ -221,7 +220,7 @@ def main():
             exit(0)
         else:
             for tool_call in chat.choices[0].message.tool_calls:
-                tool_response = execute_tool(tool_call)
+                tool_response = execute_tool(tool_call, skills)
                 messages.append({"role": "tool", "content": tool_response, "tool_call_id": tool_call.id})
 
 if __name__ == "__main__":
