@@ -79,11 +79,8 @@ def body_parser(skills, prompt):
         for idx, val in reversed(list(enumerate(args))):
             skill_body = skill_body.replace(f"${idx}", val)
 
-        print(f"{skill_body=}")
+        # print(f"{skill_body=}")
         body[cmd] = skill_body
-    print(f"{body=}")
-    exit(0)
-    return body
 
 def main():
     parser = argparse.ArgumentParser()
