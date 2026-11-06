@@ -36,6 +36,7 @@ def execute_tool(tool_object, skills):
 
     elif tool_object.function.name == "Skill":
         skill_id = json.loads(tool_object.function.arguments)
+        print(f"{skill_id=}")
         return skills[skill_id]["body"]
 
 
