@@ -1,9 +1,7 @@
 import argparse
 import os
 import subprocess
-import sys
 import json
-import re
 from pathlib import Path
 from openai import OpenAI
 
@@ -60,7 +58,7 @@ def body_parser(skills, prompt):
         return prompt
     # generalize this for more than just one skill - like daisy chaining which breaks if there is one non-slash token
     print(f"{prompt=}")
-    cmd = prompt.split(" ")
+    cmd = prompt.rpartition(" ")
     print(f"{cmd=}")
     if cmd not in skills:
         return prompt
