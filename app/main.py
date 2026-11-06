@@ -126,7 +126,7 @@ def main():
     else: 
         user_message = {"role": "user", "content": user_prompts}
         messages.append(user_message)
-    print(f"{messages=}")
+    # print(f"{messages=}")
     
 
     tools = [
