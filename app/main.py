@@ -58,7 +58,8 @@ def parse_skills(skills_list):
 def body_parser(skills, prompt):
     if not prompt.startswith("/"):
         return prompt
-
+    # generalize this for more than just one skill - like daisy chaining which breaks if there is one non-slash token
+    print(f"{prompt=}")
     cmd, intermediate, raw_args = prompt[1:].partition(" ")
     print(f"{cmd=}\n{intermediate=}\n{raw_args=}")
     if cmd not in skills:
@@ -88,7 +89,7 @@ def main():
     skills_list = list(Path(".claude/skills/").rglob("*.md"))
     skills = parse_skills(skills_list)
     user_prompt = body_parser(skills, user_prompt)
-    print(f"{user_prompt=}")
+    print(f"parsed {user_prompt=}")
 
     messages = []
     if skills:
