@@ -67,9 +67,9 @@ def body_parser(skills, prompt):
             prev_idx += 1
         else:
             args.append(token)
-    # print(f"{skill_cmd=}\n{args=}")
     for cmd in skill_cmd:
         if cmd not in skills:
+            print(f"{prompt=}")
             return prompt
         skill_body = skills[cmd]["body"]
         
@@ -79,10 +79,9 @@ def body_parser(skills, prompt):
         for idx, val in reversed(list(enumerate(args))):
             skill_body = skill_body.replace(f"${idx}", val)
 
-        # print(f"{skill_body=}")
+        print(f"{skill_body=}")
         body[cmd] = skill_body
-    # print(f"{body=}")
-    # exit(0)
+    print(f"{body=}")
     return body
 
 def main():
@@ -99,7 +98,7 @@ def main():
     skills_list = list(Path(".claude/skills/").rglob("*.md"))
     skills = parse_skills(skills_list)
     user_prompts = body_parser(skills, user_prompts)
-    # print(f"parsed {user_prompts=}")
+    print(f"parsed {user_prompts=}")
 
     messages = []
     if skills:
