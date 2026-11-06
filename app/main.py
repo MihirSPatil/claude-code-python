@@ -110,14 +110,14 @@ def main():
     user_prompts = args.p
     skills_list = list(Path(".claude/skills/").rglob("*.md"))
     skills = parse_skills(skills_list)
-    user_prompts = user_prompt if not user_prompt.startswith("/") else body_parser(skills, user_prompts)
+    user_prompts = user_prompts if not user_prompts.startswith("/") else body_parser(skills, user_prompts)
     # print(f"parsed {user_prompts=}")
 
     messages = []
     if skills:
             system_message = {"role": "system", "content": f"You have access to the following skills:\n\n" + "\n".join(f"- {skill_name}: {skill_info['description']}" for skill_name, skill_info in skills.items())}
             messages.append(system_message)
-    if user_prompt.isinstance(dict):
+    if user_prompts.isinstance(dict):
         for _, user_prompt in user_prompts.items():
             user_message = {"role": "user", "content": user_prompt}
             messages.append(user_message)
