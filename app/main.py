@@ -107,6 +107,7 @@ def main():
     for user_prompt in user_prompts:
         user_message = {"role": "user", "content": user_prompt}
         messages.append(user_message)
+    print(f"{messages=}")
 
     tools = [
                 { "type": "function",
