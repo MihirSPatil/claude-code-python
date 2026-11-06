@@ -53,13 +53,12 @@ def parse_skills(skills_list):
                         skills[name] = {"description": frontmatter.get("description", ""), "body": body_content}
     return skills
 
-def body_parser(skills, prompt):
-    skill_cmd, args, body = [], [], {}
-    prev_idx = 0
-
+def prompt_parser(prompt, skills):
+    skill_cmd, args = [], []
     if not prompt.startswith("/"):
-        return {prompt}
+        return prompt
     split_prompt = prompt.split()
+    prev_idx = 0
 
     for idx, token in enumerate(split_prompt, start=1):
         if token.startswith("/") and idx - prev_idx == 1:
@@ -67,21 +66,35 @@ def body_parser(skills, prompt):
             prev_idx += 1
         else:
             args.append(token)
-    for cmd in skill_cmd:
-        if cmd not in skills:
-            # print(f"{prompt=}")
-            return {prompt}
+    # return verified existing skills and verified non-existing skills + the other arguments
+    [skill for skill in skill_cmd if skill in skills],  [skill for skill in skill_cmd if skill not in skills] + args
+
+def body_parser(skills, prompt):
+    body = {}
+    skill_cmd, args = [], []
+    if not prompt.startswith("/"):
+        return prompt
+    split_prompt = prompt.split()
+    prev_idx = 0
+
+    for idx, token in enumerate(split_prompt, start=1):
+        if token.startswith("/") and idx - prev_idx == 1:
+            skill_cmd.append(token.strip("/"))
+            prev_idx += 1
+        else:
+            args.append(token)
+    # return verified existing skills and verified non-existing skills + the other arguments
+    valid_skills, valid_args = [skill for skill in skill_cmd if skill in skills], [skill for skill in skill_cmd if skill not in skills] + args
+    for cmd in valid_skills:
         skill_body = skills[cmd]["body"]
         
         if "$ARGUMENTS" in skill_body:
-            skill_body = skill_body.replace("$ARGUMENTS", " ".join(args))
+            skill_body = skill_body.replace("$ARGUMENTS", " ".join(valid_args))
 
-        for idx, val in reversed(list(enumerate(args))):
+        for idx, val in reversed(list(enumerate(valid_args))):
             skill_body = skill_body.replace(f"${idx}", val)
 
-        # print(f"{skill_body=}")
         body[cmd] = skill_body
-    # print(f"{body=}")
     return body
 
 def main():
@@ -97,16 +110,18 @@ def main():
     user_prompts = args.p
     skills_list = list(Path(".claude/skills/").rglob("*.md"))
     skills = parse_skills(skills_list)
-    user_prompts = body_parser(skills, user_prompts)
+    user_prompts = user_prompt if not user_prompt.startswith("/") else body_parser(skills, user_prompts)
     # print(f"parsed {user_prompts=}")
 
     messages = []
     if skills:
             system_message = {"role": "system", "content": f"You have access to the following skills:\n\n" + "\n".join(f"- {skill_name}: {skill_info['description']}" for skill_name, skill_info in skills.items())}
             messages.append(system_message)
-    for _, user_prompt in user_prompts.items():
-        user_message = {"role": "user", "content": user_prompt}
-        messages.append(user_message)
+    if user_prompt.isinstance(dict):
+        for _, user_prompt in user_prompts.items():
+            user_message = {"role": "user", "content": user_prompt}
+            messages.append(user_message)
+    else: user_message = {"role": "user", "content": user_prompts}
     # print(f"{messages=}")
 
     tools = [
