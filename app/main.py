@@ -52,7 +52,6 @@ def parse_skills(skills_list):
                         if ":" in line:
                             key, value = line.split(":", 1)
                             frontmatter[key.strip()] = value.strip()
-                    print(f"{frontmatter=}")
                     name = frontmatter.get("name")
                     if name:
                         skills[name] = {"description": frontmatter.get("description", ""), "body": body_content}
@@ -92,6 +91,7 @@ def body_parser(skills, prompt):
     valid_skills, valid_args = [skill for skill in skill_cmd if skill in skills], [skill for skill in skill_cmd if skill not in skills] + args
     for cmd in valid_skills:
         skill_body = skills[cmd]["body"]
+        print(f"{skill_body=}")
         
         if "$ARGUMENTS" in skill_body:
             skill_body = skill_body.replace("$ARGUMENTS", " ".join(valid_args))
