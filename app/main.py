@@ -43,7 +43,8 @@ def parse_skills(skills_list):
                 parts = skill_content.split("---", 2)
                 if len(parts) >= 3:
                     frontmatter_content = parts[1].strip()
-                    body_content = f"located at {skill_path}\nPath in the instructions below are relative to that folder" + parts[2].strip()
+                    body_content = parts[2].strip()
+                    # body_content = f"located at {skill_path}\nPath in the instructions below are relative to that folder" + parts[2].strip()
                     for line in frontmatter_content.splitlines():
                         if ":" in line:
                             key, value = line.split(":", 1)
@@ -115,7 +116,7 @@ def main():
 
     messages = []
     if skills:
-            system_message = {"role": "system", "content": f"You have access to the following skills:\n\n" + "\n".join(f"- {skill_name}: {skill_info['description']}" for skill_name, skill_info in skills.items())}
+            system_message = {"role": "system", "content": f"You have access to the following skills:\n\n" + "\n".join(f"- {skill_name}: {skill_info['description']}" for skill_name, skill_info in skills.items()) + "\n".join(f"If a skill matches the user's request, call the Skill tool with its name and follow the instruction it returns.")}
             messages.append(system_message)
     if isinstance(user_prompts, dict):
         for _, user_prompt in user_prompts.items():
@@ -178,6 +179,20 @@ def main():
                         "required": ["command"]
                         }
                     }
+                },
+                {"type": "function",
+                 "function": {
+                     "name": "Skill",
+                     "description": "Load a skill's instructions into the conversation",
+                     "parameters": {
+                         "type": "object",
+                         "required": ["name"],
+                         "properties": {
+                             "name": {"type": "string", "description": " The name of the skill to use"},
+                             "args": {"type": "string", "description": "Optional arguments for the skill"}
+                         }
+                     }
+                 }
                 }
             ]
     
