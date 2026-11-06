@@ -40,6 +40,7 @@ def execute_tool(tool_object, skills, client, tools):
             return skills[skill_id["name"]]["body"]
         else:
             subagent_messages = [{"role": "user", "description": skills[skill_id["name"]]["body"]}]
+            print(f"{subagent_messages=}")
             while True:
                 subagent_chat = client.chat.completions.create(
                     model="anthropic/claude-haiku-4.5",
