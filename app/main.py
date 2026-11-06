@@ -57,7 +57,7 @@ def execute_tool(tool_object, skills, client, tools):
                     break
                 else:
                     for tool_call in subagent_chat.choices[0].message.tool_calls:
-                        tool_response = execute_tool(tool_call, skills)
+                        tool_response = execute_tool(tool_call, skills, client, tools)
                         subagent_messages.append({"role": "tool", "content": tool_response, "tool_call_id": tool_call.id})
             return body
 
@@ -141,7 +141,7 @@ def body_parser(skills, prompt, client, tools):
                     break
                 else:
                     for tool_call in subagent_chat.choices[0].message.tool_calls:
-                        tool_response = execute_tool(tool_call, skills)
+                        tool_response = execute_tool(tool_call, skills, client, tools)
                         subagent_messages.append({"role": "tool", "content": tool_response, "tool_call_id": tool_call.id})
     return body
 
