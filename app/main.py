@@ -40,7 +40,7 @@ def execute_tool(tool_object, skills, client, tools):
             return skills[skill_id["name"]]["body"]
         else:
             subagent_messages = [{"role": "user", "content": skills[skill_id["name"]]["body"]}]
-            print(f"{subagent_messages=}")
+            # print(f"{subagent_messages=}")
             while True:
                 subagent_chat = client.chat.completions.create(
                     model="anthropic/claude-haiku-4.5",
@@ -261,7 +261,7 @@ def main():
     else: 
         user_message = {"role": "user", "content": user_prompts}
         messages.append(user_message)
-    print(f"{messages=}")
+    # print(f"{messages=}")
     
     while True:
         chat = client.chat.completions.create(
