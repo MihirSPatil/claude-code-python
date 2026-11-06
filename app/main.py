@@ -73,7 +73,7 @@ def body_parser(skills, prompt):
         skill_body = skills[cmd]["body"]
         
         if "$ARGUMENTS" in skill_body:
-            return body.replace("$ARGUMENTS", " ".join(args))
+            return skill_body.replace("$ARGUMENTS", " ".join(args))
 
         for idx, val in reversed(list(enumerate(args))):
             skill_body = skill_body.replace(f"${idx}", val)
