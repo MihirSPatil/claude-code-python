@@ -56,7 +56,7 @@ def parse_skills(skills_list):
                     if name:
                         skills[name] = {"description": frontmatter.get("description", ""), "body": body_content}
                     if "context" in frontmatter:
-                        skills[name] = {frontmatter["context"]}
+                        skills[name] = {"context": frontmatter["context"]}
     print(f"{skills=}")
     return skills
 
