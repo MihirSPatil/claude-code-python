@@ -99,7 +99,7 @@ def main():
     skills_list = list(Path(".claude/skills/").rglob("*.md"))
     skills = parse_skills(skills_list)
     user_prompts = body_parser(skills, user_prompts)
-    print(f"parsed {user_prompts=}")
+    # print(f"parsed {user_prompts=}")
 
     messages = []
     if skills:
