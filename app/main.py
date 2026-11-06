@@ -60,12 +60,12 @@ def body_parser(skills, prompt):
         return prompt
     # generalize this for more than just one skill - like daisy chaining which breaks if there is one non-slash token
     print(f"{prompt=}")
-    cmd, intermediate, raw_args = prompt[1:].partition(" ")
-    print(f"{cmd=}\n{intermediate=}\n{raw_args=}")
+    cmd = prompt.split(" ")
+    print(f"{cmd=}")
     if cmd not in skills:
         return prompt
     body = skills[cmd]["body"]
-    remainder = raw_args.split()
+    remainder = cmd[2:].split()
 
     if "$ARGUMENTS" in body:
         return body.replace("$ARGUMENTS", " ".join(remainder))
