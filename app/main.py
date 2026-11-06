@@ -54,7 +54,7 @@ def parse_skills(skills_list):
     return skills
 
 def body_parser(skills, prompt):
-    skill_cmd, args = [], []
+    skill_cmd, args, body = [], [], {}
     prev_idx = 0
 
     if not prompt.startswith("/"):
@@ -70,15 +70,15 @@ def body_parser(skills, prompt):
     for cmd in skill_cmd:
         if cmd not in skills:
             return prompt
-        body = skills[cmd]["body"]
-        remainder = cmd[2:].split()
+        skill_body = skills[cmd]["body"]
+        
+        if "$ARGUMENTS" in skill_body:
+            return body.replace("$ARGUMENTS", " ".join(args))
 
-        if "$ARGUMENTS" in body:
-            return body.replace("$ARGUMENTS", " ".join(remainder))
+        for idx, val in reversed(list(enumerate(args))):
+            skill_body = skill_body.replace(f"${idx}", val)
 
-        for idx, val in reversed(list(enumerate(remainder))):
-            body = body.replace(f"${idx}", val)
-
+        body[cmd] = skill_body
     print(f"{body=}")
     return body
 
