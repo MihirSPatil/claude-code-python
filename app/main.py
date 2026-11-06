@@ -36,9 +36,7 @@ def execute_tool(tool_object, skills):
 
     elif tool_object.function.name == "Skill":
         skill_id = json.loads(tool_object.function.arguments)
-        # print(f"{skill_id=}")
         return skills[skill_id["name"]]["body"]
-
 
 def parse_skills(skills_list):
     skills = {}
@@ -49,8 +47,8 @@ def parse_skills(skills_list):
                 parts = skill_content.split("---", 2)
                 if len(parts) >= 3:
                     frontmatter_content = parts[1].strip()
-                    # body_content = parts[2].strip()
                     body_content = f"located at {skill_path}\nPath in the instructions below are relative to that folder" + parts[2].strip()
+                    print(f"{frontmatter=}")
                     for line in frontmatter_content.splitlines():
                         if ":" in line:
                             key, value = line.split(":", 1)
@@ -73,7 +71,7 @@ def prompt_parser(prompt, skills):
             prev_idx += 1
         else:
             args.append(token)
-    # return verified existing skills and verified non-existing skills + the other arguments
+    # Return verified existing skills and verified non-existing skills + the other arguments
     [skill for skill in skill_cmd if skill in skills],  [skill for skill in skill_cmd if skill not in skills] + args
 
 def body_parser(skills, prompt):
@@ -132,9 +130,7 @@ def main():
     else: 
         user_message = {"role": "user", "content": user_prompts}
         messages.append(user_message)
-    # print(f"{messages=}")
     
-
     tools = [
                 { "type": "function",
                 "function": {
