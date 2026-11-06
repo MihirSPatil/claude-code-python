@@ -59,7 +59,8 @@ def body_parser(skills, prompt):
     if not prompt.startswith("/"):
         return prompt
 
-    cmd, _, raw_args = prompt[1:].partition(" ")
+    cmd, intermediate, raw_args = prompt[1:].partition(" ")
+    print(f"{cmd=}\n{intermediate=}\n{raw_args=}")
     if cmd not in skills:
         return prompt
     body = skills[cmd]["body"]
@@ -87,6 +88,7 @@ def main():
     skills_list = list(Path(".claude/skills/").rglob("*.md"))
     skills = parse_skills(skills_list)
     user_prompt = body_parser(skills, user_prompt)
+    print(f"{user_prompt=}")
 
     messages = []
     if skills:
@@ -170,7 +172,6 @@ def main():
             for tool_call in chat.choices[0].message.tool_calls:
                 tool_response = execute_tool(tool_call)
                 messages.append({"role": "tool", "content": tool_response, "tool_call_id": tool_call.id})
-
 
 if __name__ == "__main__":
     main()
