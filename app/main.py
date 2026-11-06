@@ -117,7 +117,7 @@ def main():
     messages = []
     if skills:
             system_message = {"role": "system", "content": f"You have access to the following skills:\n\n" + "\n".join(f"- {skill_name}: {skill_info['description']}" for skill_name, skill_info in skills.items())}
-            system_message["content"] += "If a skill matches the user's requet, call the Skill tool with its name and follow the instructions it returns."
+            system_message["content"] += "\n\nIf a skill matches the user's requet, call the Skill tool with its name and follow the instructions it returns."
             messages.append(system_message)
     if isinstance(user_prompts, dict):
         for _, user_prompt in user_prompts.items():
