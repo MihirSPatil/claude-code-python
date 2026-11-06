@@ -95,19 +95,19 @@ def main():
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
-    user_prompt = args.p
+    user_prompts = args.p
     skills_list = list(Path(".claude/skills/").rglob("*.md"))
     skills = parse_skills(skills_list)
-    user_prompt = body_parser(skills, user_prompt)
-    print(f"parsed {user_prompt=}")
+    user_prompts = body_parser(skills, user_prompts)
+    print(f"parsed {user_prompts=}")
 
     messages = []
     if skills:
             system_message = {"role": "system", "content": f"You have access to the following skills:\n\n" + "\n".join(f"- {skill_name}: {skill_info['description']}" for skill_name, skill_info in skills.items())}
             messages.append(system_message)
-        
-    user_message = {"role": "user", "content": user_prompt}
-    messages.append(user_message)
+    for user_prompt in user_prompts:
+        user_message = {"role": "user", "content": user_prompt}
+        messages.append(user_message)
 
     tools = [
                 { "type": "function",
