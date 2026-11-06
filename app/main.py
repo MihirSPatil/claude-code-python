@@ -9,7 +9,7 @@ API_KEY = os.getenv("OPENROUTER_API_KEY")
 BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
 
 
-def execute_tool(tool_object, skills):
+def execute_tool(tool_object, skills, client, tools):
     if tool_object.function.name == "ReadFile":
         file_path = json.loads(tool_object.function.arguments).get("file_path")
         if not file_path:
@@ -36,7 +36,29 @@ def execute_tool(tool_object, skills):
 
     elif tool_object.function.name == "Skill":
         skill_id = json.loads(tool_object.function.arguments)
-        return skills[skill_id["name"]]["body"]
+        if not "context" in skills[skill_id["name"]]:
+            return skills[skill_id["name"]]["body"]
+        else:
+            subagent_messages = [{"role": "user", "description": skills[skill_id["name"]]["body"]}]
+            while True:
+                subagent_chat = client.chat.completions.create(
+                    model="anthropic/claude-haiku-4.5",
+                    messages=subagent_messages,
+                    tools=tools
+                    )
+                if not subagent_chat.choices or len(subagent_chat.choices) == 0:
+                    raise RuntimeError("no choices in response")
+                
+                subagent_response = subagent_chat.choices[0].message
+                subagent_messages.append(subagent_response)
+                if not subagent_chat.choices[0].message.tool_calls or len(subagent_chat.choices[0].message.tool_calls) == 0:
+                    body = subagent_response.content
+                    break
+                else:
+                    for tool_call in subagent_chat.choices[0].message.tool_calls:
+                        tool_response = execute_tool(tool_call, skills)
+                        subagent_messages.append({"role": "tool", "content": tool_response, "tool_call_id": tool_call.id})
+            return body
 
 def parse_skills(skills_list):
     skills = {}
@@ -54,10 +76,7 @@ def parse_skills(skills_list):
                             frontmatter[key.strip()] = value.strip()
                     name = frontmatter.get("name")
                     if name:
-                        skills[name] = {"description": frontmatter.get("description", ""), "body": body_content}
-                    if "context" in frontmatter:
-                        skills[name]["context"] =  frontmatter["context"]
-    print(f"{skills=}")
+                        skills[name] = {"description": frontmatter.get("description", ""), "body": body_content, **({"context": frontmatter["context"]} if "context" in frontmatter else {})}
     return skills
 
 def prompt_parser(prompt, skills):
@@ -76,7 +95,7 @@ def prompt_parser(prompt, skills):
     # Return verified existing skills and verified non-existing skills + the other arguments
     [skill for skill in skill_cmd if skill in skills],  [skill for skill in skill_cmd if skill not in skills] + args
 
-def body_parser(skills, prompt):
+def body_parser(skills, prompt, client, tools):
     body = {}
     skill_cmd, args = [], []
     if not prompt.startswith("/"):
@@ -90,19 +109,61 @@ def body_parser(skills, prompt):
             prev_idx += 1
         else:
             args.append(token)
-    # return verified existing skills and verified non-existing skills + the other arguments
+    # Return verified existing skills and verified non-existing skills + the other arguments
     valid_skills, valid_args = [skill for skill in skill_cmd if skill in skills], [skill for skill in skill_cmd if skill not in skills] + args
     for cmd in valid_skills:
-        skill_body = skills[cmd]["body"]
-        
-        if "$ARGUMENTS" in skill_body:
-            skill_body = skill_body.replace("$ARGUMENTS", " ".join(valid_args))
+        if not "context" in skills[cmd]:
+            skill_body = skills[cmd]["body"]
+            
+            if "$ARGUMENTS" in skill_body:
+                skill_body = skill_body.replace("$ARGUMENTS", " ".join(valid_args))
 
-        for idx, val in reversed(list(enumerate(valid_args))):
-            skill_body = skill_body.replace(f"${idx}", val)
+            for idx, val in reversed(list(enumerate(valid_args))):
+                skill_body = skill_body.replace(f"${idx}", val)
 
-        body[cmd] = skill_body
+            body[cmd] = skill_body
+        else:
+            subagent_messages = [{"role": "user", "description": skills[cmd]["body"]}]
+            while True:
+                subagent_chat = client.chat.completions.create(
+                    model="anthropic/claude-haiku-4.5",
+                    messages=subagent_messages,
+                    tools=tools
+                    )
+                if not subagent_chat.choices or len(subagent_chat.choices) == 0:
+                    raise RuntimeError("no choices in response")
+                
+                subagent_response = subagent_chat.choices[0].message
+                subagent_messages.append(subagent_response)
+                if not subagent_chat.choices[0].message.tool_calls or len(subagent_chat.choices[0].message.tool_calls) == 0:
+                    body = subagent_response.content
+                    break
+                else:
+                    for tool_call in subagent_chat.choices[0].message.tool_calls:
+                        tool_response = execute_tool(tool_call, skills)
+                        subagent_messages.append({"role": "tool", "content": tool_response, "tool_call_id": tool_call.id})
     return body
+
+def run_subagent(client, messages, tools, skills):
+    while True:
+        chat = client.chat.completions.create(
+            model="anthropic/claude-haiku-4.5",
+            messages=messages,
+            tools=tools
+        )
+
+        if not chat.choices or len(chat.choices) == 0:
+            raise RuntimeError("no choices in response")
+
+        response = chat.choices[0].message
+        messages.append(response)
+        if not chat.choices[0].message.tool_calls or len(chat.choices[0].message.tool_calls) == 0:
+            print(response.content)
+            exit(0)
+        else:
+            for tool_call in chat.choices[0].message.tool_calls:
+                tool_response = execute_tool(tool_call, skills)
+                messages.append({"role": "tool", "content": tool_response, "tool_call_id": tool_call.id})
 
 def main():
     parser = argparse.ArgumentParser()
