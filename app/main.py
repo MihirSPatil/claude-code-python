@@ -55,6 +55,7 @@ def parse_skills(skills_list):
                     name = frontmatter.get("name")
                     if name:
                         skills[name] = {"description": frontmatter.get("description", ""), "body": body_content}
+    print(f"{skills=}")
     return skills
 
 def prompt_parser(prompt, skills):
@@ -91,7 +92,6 @@ def body_parser(skills, prompt):
     valid_skills, valid_args = [skill for skill in skill_cmd if skill in skills], [skill for skill in skill_cmd if skill not in skills] + args
     for cmd in valid_skills:
         skill_body = skills[cmd]["body"]
-        print(f"{skill_body=}")
         
         if "$ARGUMENTS" in skill_body:
             skill_body = skill_body.replace("$ARGUMENTS", " ".join(valid_args))
@@ -116,7 +116,6 @@ def main():
     skills_list = list(Path(".claude/skills/").rglob("*.md"))
     skills = parse_skills(skills_list)
     user_prompts = user_prompts if not user_prompts.startswith("/") else body_parser(skills, user_prompts)
-    # print(f"parsed {user_prompts=}")
 
     messages = []
     if skills:
