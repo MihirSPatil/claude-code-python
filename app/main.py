@@ -34,6 +34,12 @@ def execute_tool(tool_object):
         result = subprocess.run(command, shell=True, capture_output=True, text=True)
         return result.stdout if result.stdout else result.stderr
 
+    elif tool_object.function.name == "Skill":
+        skill_args = json.loads(tool_object.function.arguments)
+        skill_name = tool_object.function.name
+        print(f"{skill_name=}, {skill_args=}")
+
+
 def parse_skills(skills_list):
     skills = {}
     for skill_path in skills_list:
