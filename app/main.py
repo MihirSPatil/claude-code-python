@@ -43,7 +43,7 @@ def parse_skills(skills_list):
                 parts = skill_content.split("---", 2)
                 if len(parts) >= 3:
                     frontmatter_content = parts[1].strip()
-                    body_content = parts[2].strip()
+                    body_content = f"located at {skill_path}\nPath in the instructions below are relative to that folder" + parts[2].strip()
                     for line in frontmatter_content.splitlines():
                         if ":" in line:
                             key, value = line.split(":", 1)
