@@ -52,10 +52,11 @@ def parse_skills(skills_list):
                         if ":" in line:
                             key, value = line.split(":", 1)
                             frontmatter[key.strip()] = value.strip()
-                    print(f"{frontmatter=}")
                     name = frontmatter.get("name")
                     if name:
-                        skills[name] = {"description": frontmatter.get("description", ""), "context": frontmatter.get("context", ""), "body": body_content}
+                        skills[name] = {"description": frontmatter.get("description", ""), "body": body_content}
+                    if "context" in frontmatter:
+                        skills[name] = {frontmatter["context"]}
     print(f"{skills=}")
     return skills
 
