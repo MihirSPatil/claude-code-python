@@ -39,7 +39,7 @@ def execute_tool(tool_object, skills, client, tools):
         if not "context" in skills[skill_id["name"]]:
             return skills[skill_id["name"]]["body"]
         else:
-            subagent_messages = [{"role": "user", "description": skills[skill_id["name"]]["body"]}]
+            subagent_messages = [{"role": "user", "content": skills[skill_id["name"]]["body"]}]
             print(f"{subagent_messages=}")
             while True:
                 subagent_chat = client.chat.completions.create(
@@ -124,7 +124,7 @@ def body_parser(skills, prompt, client, tools):
 
             body[cmd] = skill_body
         else:
-            subagent_messages = [{"role": "user", "description": skills[cmd]["body"]}]
+            subagent_messages = [{"role": "user", "content": skills[cmd]["body"]}]
             while True:
                 subagent_chat = client.chat.completions.create(
                     model="anthropic/claude-haiku-4.5",
