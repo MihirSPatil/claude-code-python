@@ -104,7 +104,7 @@ def main():
     if skills:
             system_message = {"role": "system", "content": f"You have access to the following skills:\n\n" + "\n".join(f"- {skill_name}: {skill_info['description']}" for skill_name, skill_info in skills.items())}
             messages.append(system_message)
-    for user_prompt in user_prompts:
+    for _, user_prompt in user_prompts.items():
         user_message = {"role": "user", "content": user_prompt}
         messages.append(user_message)
     print(f"{messages=}")
