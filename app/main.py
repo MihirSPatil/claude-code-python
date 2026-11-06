@@ -47,14 +47,14 @@ def parse_skills(skills_list):
                 parts = skill_content.split("---", 2)
                 if len(parts) >= 3:
                     frontmatter_content = parts[1].strip()
-                    body_content = f"located at {skill_path}\nPath in the instructions below are relative to that folder" + parts[2].strip()
+                    body_content = f"located at {skill_path}\nPath in the instructions below are relative to that folder\n" + parts[2].strip()
                     for line in frontmatter_content.splitlines():
                         if ":" in line:
                             key, value = line.split(":", 1)
                             frontmatter[key.strip()] = value.strip()
                     name = frontmatter.get("name")
                     if name:
-                        skills[name] = {"description": frontmatter.get("description", ""), "body": body_content}
+                        skills[name] = {"description": frontmatter.get("description", ""), "context": frontmatter.get("context", ""), "body": body_content}
     print(f"{skills=}")
     return skills
 
