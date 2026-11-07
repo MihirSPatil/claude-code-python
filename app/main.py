@@ -379,7 +379,36 @@ def parse_prompt(
 
 
 # =====================================================================
-# 5. CLI Entrypoint
+# 5. LSP Client Initialization
+# =====================================================================
+def init_lsp_client():
+    if LSPClient is None:
+        return None
+
+    client = None
+    if hasattr(LSPClient, "from_environment"):
+        try:
+            client = LSPClient.from_environment()
+        except Exception:
+            client = None
+
+    if client is None and "CODECRAFTERS_LSP_URL" in os.environ:
+        try:
+            client = LSPClient()
+        except Exception:
+            client = None
+
+    if client is not None:
+        try:
+            client.call("configuration", {})
+        except Exception:
+            pass
+
+    return client
+
+
+# =====================================================================
+# 6. CLI Entrypoint
 # =====================================================================
 def main():
     parser = argparse.ArgumentParser(description="AI Agent CLI")
@@ -392,16 +421,8 @@ def main():
 
     client = OpenAI(api_key=config.api_key, base_url=config.base_url)
 
-    # Initialize LSP Client before first model request
-    lsp_client = None
-    if LSPClient is not None:
-        try:
-            if hasattr(LSPClient, "from_environment"):
-                lsp_client = LSPClient.from_environment()
-            elif "CODECRAFTERS_LSP_URL" in os.environ:
-                lsp_client = LSPClient()
-        except Exception:
-            lsp_client = None
+    # Initialize LSP Client and send configuration handshake
+    lsp_client = init_lsp_client()
 
     registry = ToolRegistry()
     registry.register(ReadFileTool())
