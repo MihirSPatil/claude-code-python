@@ -1,90 +1,306 @@
 import argparse
-import os
-import subprocess
 import json
+import os
+import re
+import subprocess
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any, Dict, List, Union
 from openai import OpenAI
 
-API_KEY = os.getenv("OPENROUTER_API_KEY")
-BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
 
-def execute_tool(tool_object, skills, client, tools):
-    if tool_object.function.name == "ReadFile":
-        file_path = json.loads(tool_object.function.arguments).get("file_path")
+# =====================================================================
+# 1. Configuration & Context
+# =====================================================================
+@dataclass
+class Config:
+    api_key: str = os.getenv("OPENROUTER_API_KEY", "")
+    base_url: str = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
+    model: str = os.getenv("MODEL_NAME", "anthropic/claude-haiku-4.5")
+    workspace_dir: Path = Path.cwd().resolve()
+    max_turns: int = 20
+    bash_timeout: float = 30.0
+    max_output_length: int = 10000
+
+
+def safe_resolve_path(rel_path: str, workspace_dir: Path) -> Path:
+    """Resolves path and enforces workspace sandboxing to prevent traversal attacks."""
+    target = (workspace_dir / rel_path).resolve()
+    if not target.is_relative_to(workspace_dir):
+        raise PermissionError(f"Access denied: path '{rel_path}' escapes workspace directory.")
+    return target
+
+
+# =====================================================================
+# 2. Tool Architecture (Strategy & Registry Pattern)
+# =====================================================================
+class BaseTool(ABC):
+    name: str
+    description: str
+    parameters: Dict[str, Any]
+
+    @abstractmethod
+    def execute(self, args: Dict[str, Any], context: Dict[str, Any]) -> str:
+        """Executes the tool with parsed JSON arguments and context dictionary."""
+        pass
+
+    def to_schema(self) -> Dict[str, Any]:
+        """Generates OpenAI function-calling schema."""
+        return {
+            "type": "function",
+            "function": {
+                "name": self.name,
+                "description": self.description,
+                "parameters": self.parameters,
+            },
+        }
+
+
+class ReadFileTool(BaseTool):
+    name = "ReadFile"
+    description = "Reads the contents of a file."
+    parameters = {
+        "type": "object",
+        "properties": {
+            "file_path": {
+                "type": "string",
+                "description": "Absolute path, or a path relative to the agent's current working directory.",
+            }
+        },
+        "required": ["file_path"],
+    }
+
+    def execute(self, args: Dict[str, Any], context: Dict[str, Any]) -> str:
+        file_path = args.get("file_path")
         if not file_path:
-            raise ValueError("file_path argument is required for ReadFile tool")
-        with open(file_path, "r") as f:
-            return f.read()
+            return "Error: file_path argument is required for ReadFile tool"
+        try:
+            target = safe_resolve_path(file_path, context["config"].workspace_dir)
+            if not target.exists():
+                return f"Error: File '{file_path}' not found."
+            return target.read_text(encoding="utf-8")
+        except PermissionError as e:
+            return str(e)
+        except Exception as e:
+            return f"Error reading file: {str(e)}"
 
-    elif tool_object.function.name == "WriteFile":
-        args = json.loads(tool_object.function.arguments)
+
+class WriteFileTool(BaseTool):
+    name = "WriteFile"
+    description = "Writes content to a file."
+    parameters = {
+        "type": "object",
+        "properties": {
+            "file_path": {
+                "type": "string",
+                "description": "Absolute path, or a path relative to the agent's current working directory.",
+            },
+            "content": {
+                "type": "string",
+                "description": "The content to write to the file.",
+            },
+        },
+        "required": ["file_path", "content"],
+    }
+
+    def execute(self, args: Dict[str, Any], context: Dict[str, Any]) -> str:
         file_path = args.get("file_path")
         content = args.get("content")
-        if not file_path or not content:
-            raise ValueError("file_path and content arguments are required for WriteFile tool")
-        with open(file_path, "w") as f:
-            f.write(content)
-            return f"Wrote {content} to {file_path}"
+        if not file_path or content is None:
+            return "Error: file_path and content arguments are required for WriteFile tool"
+        try:
+            target = safe_resolve_path(file_path, context["config"].workspace_dir)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content, encoding="utf-8")
+            return f"Wrote content to {file_path}"
+        except PermissionError as e:
+            return str(e)
+        except Exception as e:
+            return f"Error writing file: {str(e)}"
 
-    elif tool_object.function.name == "Bash":
-        command = json.loads(tool_object.function.arguments).get("command")
+
+class BashTool(BaseTool):
+    name = "Bash"
+    description = "Executes a bash command."
+    parameters = {
+        "type": "object",
+        "properties": {
+            "command": {
+                "type": "string",
+                "description": "The bash command to execute.",
+            }
+        },
+        "required": ["command"],
+    }
+
+    def execute(self, args: Dict[str, Any], context: Dict[str, Any]) -> str:
+        command = args.get("command")
         if not command:
-            raise ValueError("command argument is required for Bash tool")
-        result = subprocess.run(command, shell=True, capture_output=True, text=True)
-        return result.stdout if result.stdout else result.stderr
+            return "Error: command argument is required for Bash tool"
+        config: Config = context["config"]
+        try:
+            result = subprocess.run(
+                command,
+                shell=True,
+                capture_output=True,
+                text=True,
+                timeout=config.bash_timeout,
+                cwd=config.workspace_dir,
+            )
+            output = result.stdout if result.stdout else result.stderr
+            if not output:
+                output = "Command executed successfully with no output."
+            if len(output) > config.max_output_length:
+                output = (
+                    output[: config.max_output_length]
+                    + f"\n... [Truncated: output exceeded {config.max_output_length} characters]"
+                )
+            return output
+        except subprocess.TimeoutExpired:
+            return f"Error: Command execution timed out after {config.bash_timeout} seconds."
+        except Exception as e:
+            return f"Error executing bash command: {str(e)}"
 
-    elif tool_object.function.name == "Skill":
-        skill_id = json.loads(tool_object.function.arguments)
-        if not "context" in skills[skill_id["name"]]:
-            return skills[skill_id["name"]]["body"]
-        else:
-            subagent_messages = [{"role": "user", "content": skills[skill_id["name"]]["body"]}]
-            # print(f"{subagent_messages=}")
-            while True:
-                subagent_chat = client.chat.completions.create(
-                    model="anthropic/claude-haiku-4.5",
-                    messages=subagent_messages,
-                    tools=tools
-                    )
-                if not subagent_chat.choices or len(subagent_chat.choices) == 0:
-                    raise RuntimeError("no choices in response")
-                
-                subagent_response = subagent_chat.choices[0].message
-                subagent_messages.append(subagent_response)
-                if not subagent_chat.choices[0].message.tool_calls or len(subagent_chat.choices[0].message.tool_calls) == 0:
-                    body = subagent_response.content
-                    break
-                else:
-                    for tool_call in subagent_chat.choices[0].message.tool_calls:
-                        tool_response = execute_tool(tool_call, skills, client, tools)
-                        subagent_messages.append({"role": "tool", "content": tool_response, "tool_call_id": tool_call.id})
-            return body
 
-def parse_skills(skills_list):
+class SkillTool(BaseTool):
+    name = "Skill"
+    description = "Load a skill's instructions into the conversation"
+    parameters = {
+        "type": "object",
+        "properties": {
+            "name": {"type": "string", "description": "The name of the skill to use"},
+            "args": {"type": "string", "description": "Optional arguments for the skill"},
+        },
+        "required": ["name"],
+    }
+
+    def execute(self, args: Dict[str, Any], context: Dict[str, Any]) -> str:
+        skill_name = args.get("name")
+        skills: Dict[str, Any] = context["skills"]
+
+        if not skill_name or skill_name not in skills:
+            return f"Error: Skill '{skill_name}' not found."
+
+        skill_info = skills[skill_name]
+        body = skill_info["body"]
+
+        if "context" in skill_info:
+            subagent_messages = [{"role": "user", "content": body}]
+            runner: AgentRunner = context["runner"]
+            return runner.run(subagent_messages, context)
+
+        return body
+
+
+class ToolRegistry:
+    def __init__(self):
+        self._tools: Dict[str, BaseTool] = {}
+
+    def register(self, tool: BaseTool) -> None:
+        self._tools[tool.name] = tool
+
+    def get_schemas(self) -> List[Dict[str, Any]]:
+        return [tool.to_schema() for tool in self._tools.values()]
+
+    def execute(self, name: str, args_json: str, context: Dict[str, Any]) -> str:
+        if name not in self._tools:
+            return f"Error: Tool '{name}' is not registered."
+        try:
+            args = json.loads(args_json) if args_json else {}
+        except json.JSONDecodeError:
+            return "Error: Invalid JSON arguments provided for tool call."
+        return self._tools[name].execute(args, context)
+
+
+# =====================================================================
+# 3. Unified Agent Execution Engine
+# =====================================================================
+class AgentRunner:
+    def __init__(self, client: OpenAI, config: Config, registry: ToolRegistry):
+        self.client = client
+        self.config = config
+        self.registry = registry
+
+    def run(self, messages: List[Dict[str, Any]], context: Dict[str, Any]) -> str:
+        turns = 0
+        tools_schema = self.registry.get_schemas()
+
+        while turns < self.config.max_turns:
+            turns += 1
+            response = self.client.chat.completions.create(
+                model=self.config.model,
+                messages=messages,
+                tools=tools_schema if tools_schema else None,
+            )
+
+            if not response.choices:
+                raise RuntimeError("Empty response received from LLM API choices.")
+
+            msg = response.choices[0].message
+            messages.append(msg)
+
+            if not msg.tool_calls:
+                return msg.content or ""
+
+            for tool_call in msg.tool_calls:
+                result = self.registry.execute(
+                    tool_call.function.name,
+                    tool_call.function.arguments,
+                    context,
+                )
+                messages.append(
+                    {
+                        "role": "tool",
+                        "content": result,
+                        "tool_call_id": tool_call.id,
+                    }
+                )
+
+        raise RuntimeError(f"Exceeded maximum agent execution turns limit ({self.config.max_turns}).")
+
+
+# =====================================================================
+# 4. Skill Loading & Prompt Parsing
+# =====================================================================
+def parse_skills(skills_list: List[Path]) -> Dict[str, Dict[str, Any]]:
     skills = {}
     for skill_path in skills_list:
         frontmatter = {}
-        skill_content = skill_path.read_text()
+        skill_content = skill_path.read_text(encoding="utf-8")
         if skill_content.startswith("---"):
-                parts = skill_content.split("---", 2)
-                if len(parts) >= 3:
-                    frontmatter_content = parts[1].strip()
-                    body_content = f"located at {skill_path}\nPath in the instructions below are relative to that folder\n" + parts[2].strip()
-                    for line in frontmatter_content.splitlines():
-                        if ":" in line:
-                            key, value = line.split(":", 1)
-                            frontmatter[key.strip()] = value.strip()
-                    name = frontmatter.get("name")
-                    if name:
-                        skills[name] = {"description": frontmatter.get("description", ""), "body": body_content, **({"context": frontmatter["context"]} if "context" in frontmatter else {})}
+            parts = skill_content.split("---", 2)
+            if len(parts) >= 3:
+                frontmatter_content = parts[1].strip()
+                body_content = (
+                    f"located at {skill_path}\nPath in the instructions below are relative to that folder\n"
+                    + parts[2].strip()
+                )
+                for line in frontmatter_content.splitlines():
+                    if ":" in line:
+                        key, value = line.split(":", 1)
+                        frontmatter[key.strip()] = value.strip()
+                name = frontmatter.get("name")
+                if name:
+                    skills[name] = {
+                        "description": frontmatter.get("description", ""),
+                        "body": body_content,
+                        **({"context": frontmatter["context"]} if "context" in frontmatter else {}),
+                    }
     return skills
 
-def body_parser(skills, prompt, client, tools):
-    body = {}
-    skill_cmd, args = [], []
+
+def parse_prompt(
+    prompt: str,
+    skills: Dict[str, Dict[str, Any]],
+    runner: AgentRunner,
+    context: Dict[str, Any],
+) -> Union[str, Dict[str, str]]:
     if not prompt.startswith("/"):
         return prompt
+
     split_prompt = prompt.split()
+    skill_cmd, args = [], []
     prev_idx = 0
 
     for idx, token in enumerate(split_prompt, start=1):
@@ -93,157 +309,90 @@ def body_parser(skills, prompt, client, tools):
             prev_idx += 1
         else:
             args.append(token)
-    # Return verified existing skills and verified non-existing skills + the other arguments
-    valid_skills, valid_args = [skill for skill in skill_cmd if skill in skills], [skill for skill in skill_cmd if skill not in skills] + args
+
+    valid_skills = [skill for skill in skill_cmd if skill in skills]
+    valid_args = [skill for skill in skill_cmd if skill not in skills] + args
+
+    if not valid_skills:
+        return prompt
+
+    bodies = {}
     for cmd in valid_skills:
-        if not "context" in skills[cmd]:
-            skill_body = skills[cmd]["body"]
-            
+        skill_info = skills[cmd]
+        if "context" in skill_info:
+            subagent_messages = [{"role": "user", "content": skill_info["body"]}]
+            bodies[cmd] = runner.run(subagent_messages, context)
+        else:
+            skill_body = skill_info["body"]
             if "$ARGUMENTS" in skill_body:
                 skill_body = skill_body.replace("$ARGUMENTS", " ".join(valid_args))
 
-            for idx, val in reversed(list(enumerate(valid_args))):
-                skill_body = skill_body.replace(f"${idx}", val)
+            for idx in range(len(valid_args) - 1, -1, -1):
+                val = valid_args[idx]
+                skill_body = re.sub(rf"\${idx}\b", val, skill_body)
 
-            body[cmd] = skill_body
-        else:
-            subagent_messages = [{"role": "user", "content": skills[cmd]["body"]}]
-            while True:
-                subagent_chat = client.chat.completions.create(
-                    model="anthropic/claude-haiku-4.5",
-                    messages=subagent_messages,
-                    tools=tools
-                    )
-                if not subagent_chat.choices or len(subagent_chat.choices) == 0:
-                    raise RuntimeError("no choices in response")
-                
-                subagent_response = subagent_chat.choices[0].message
-                subagent_messages.append(subagent_response)
-                if not subagent_chat.choices[0].message.tool_calls or len(subagent_chat.choices[0].message.tool_calls) == 0:
-                    body = subagent_response.content
-                    break
-                else:
-                    for tool_call in subagent_chat.choices[0].message.tool_calls:
-                        tool_response = execute_tool(tool_call, skills, client, tools)
-                        subagent_messages.append({"role": "tool", "content": tool_response, "tool_call_id": tool_call.id})
-    return body
+            bodies[cmd] = skill_body
 
+    return bodies
+
+
+# =====================================================================
+# 5. CLI Entrypoint
+# =====================================================================
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("-p", required=True)
-    args = parser.parse_args()
+    parser = argparse.ArgumentParser(description="AI Agent CLI")
+    parser.add_argument("-p", required=True, help="Prompt string or slash command")
+    cli_args = parser.parse_args()
 
-    if not API_KEY:
-        raise RuntimeError("OPENROUTER_API_KEY is not set")
+    config = Config()
+    if not config.api_key:
+        raise RuntimeError("OPENROUTER_API_KEY environment variable is not set")
 
-    client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
-    tools = [
-            { "type": "function",
-            "function": {
-                "name": "ReadFile",
-                "description": "Reads the contents of a file.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "file_path": {
-                            "type": "string",
-                            "description": "Absolute path, or a path relative to the agent's current working directory."
-                            }
-                        },
-                    "required": ["file_path"]
-                    }
-                }
-            },
-            { "type": "function",
-            "function": {
-                "name": "WriteFile",
-                "description": "Writes content to a file.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "file_path": {
-                            "type": "string",
-                            "description": "Absolute path, or a path relative to the agent's current working directory."
-                            },
-                        "content": {
-                            "type": "string",
-                            "description": "The content to write to the file."
-                            }
-                        },
-                    "required": ["file_path", "content"]
-                    }
-                }
-            },
-            { "type": "function",
-            "function": {
-                "name": "Bash",
-                "description": "Executes a bash command.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "command": {
-                            "type": "string",
-                            "description": "The bash command to execute."
-                            }
-                        },
-                    "required": ["command"]
-                    }
-                }
-            },
-            {"type": "function",
-                "function": {
-                    "name": "Skill",
-                    "description": "Load a skill's instructions into the conversation",
-                    "parameters": {
-                        "type": "object",
-                        "required": ["name"],
-                        "properties": {
-                            "name": {"type": "string", "description": " The name of the skill to use"},
-                            "args": {"type": "string", "description": "Optional arguments for the skill"}
-                        }
-                    }
-                }
-            }
-        ]
+    client = OpenAI(api_key=config.api_key, base_url=config.base_url)
 
-    user_prompts = args.p
+    registry = ToolRegistry()
+    registry.register(ReadFileTool())
+    registry.register(WriteFileTool())
+    registry.register(BashTool())
+    registry.register(SkillTool())
+
+    runner = AgentRunner(client, config, registry)
+
     skills_list = list(Path(".claude/skills/").rglob("*.md"))
     skills = parse_skills(skills_list)
-    user_prompts = user_prompts if not user_prompts.startswith("/") else body_parser(skills, user_prompts, client, tools)
+
+    context = {
+        "config": config,
+        "skills": skills,
+        "runner": runner,
+    }
+
+    user_prompts = parse_prompt(cli_args.p, skills, runner, context)
 
     messages = []
     if skills:
-            system_message = {"role": "system", "content": f"You have access to the following skills:\n\n" + "\n".join(f"- {skill_name}: {skill_info['description']}" for skill_name, skill_info in skills.items())}
-            system_message["content"] += "\n\nIf a skill matches the user's requet, call the Skill tool with its name and follow the instructions it returns."
-            messages.append(system_message)
+        system_message = {
+            "role": "system",
+            "content": f"You have access to the following skills:\n\n"
+            + "\n".join(
+                f"- {skill_name}: {skill_info['description']}"
+                for skill_name, skill_info in skills.items()
+            ),
+        }
+        system_message["content"] += (
+            "\n\nIf a skill matches the user's requet, call the Skill tool with its name and follow the instructions it returns."
+        )
+        messages.append(system_message)
+
     if isinstance(user_prompts, dict):
         for _, user_prompt in user_prompts.items():
-            user_message = {"role": "user", "content": user_prompt}
-            messages.append(user_message)
-    else: 
-        user_message = {"role": "user", "content": user_prompts}
-        messages.append(user_message)
-    # print(f"{messages=}")
-    
-    while True:
-        chat = client.chat.completions.create(
-            model="anthropic/claude-haiku-4.5",
-            messages=messages,
-            tools=tools
-        )
+            messages.append({"role": "user", "content": user_prompt})
+    else:
+        messages.append({"role": "user", "content": user_prompts})
 
-        if not chat.choices or len(chat.choices) == 0:
-            raise RuntimeError("no choices in response")
+    final_response = runner.run(messages, context)
+    print(final_response)
 
-        response = chat.choices[0].message
-        messages.append(response)
-        if not chat.choices[0].message.tool_calls or len(chat.choices[0].message.tool_calls) == 0:
-            print(response.content)
-            exit(0)
-        else:
-            for tool_call in chat.choices[0].message.tool_calls:
-                tool_response = execute_tool(tool_call, skills, client, tools)
-                messages.append({"role": "tool", "content": tool_response, "tool_call_id": tool_call.id})
 
 if __name__ == "__main__":
     main()
