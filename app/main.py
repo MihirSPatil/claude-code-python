@@ -30,6 +30,7 @@ def initialize_lsp_client():
         {
             "processId": os.getpid(),
             "rootUri": WORKSPACE_DIR.as_uri(),
+            "rootPath": str(WORKSPACE_DIR),
             "capabilities": {},
         },
     )
