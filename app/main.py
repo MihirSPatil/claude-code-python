@@ -3,11 +3,21 @@ import json
 import os
 import re
 import subprocess
+import sys
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Union
 from openai import OpenAI
+
+# Try importing course-supplied LSPClient
+try:
+    from lsp_client import LSPClient
+except ImportError:
+    try:
+        from app.lsp_client import LSPClient
+    except ImportError:
+        LSPClient = None
 
 
 # =====================================================================
@@ -193,6 +203,38 @@ class SkillTool(BaseTool):
         return body
 
 
+class LSPTool(BaseTool):
+    name = "LSP"
+    description = "Returns the file, line, and character where a symbol is defined."
+    parameters = {
+        "type": "object",
+        "properties": {
+            "operation": {
+                "type": "string",
+                "enum": ["goToDefinition"],
+            },
+            "filePath": {
+                "type": "string",
+                "description": "Absolute path, or a path relative to the agent's current working directory.",
+            },
+            "line": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "1-based line number of the symbol.",
+            },
+            "character": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "1-based character offset in UTF-16 code units (same as character count for ASCII).",
+            },
+        },
+        "required": ["operation", "filePath", "line", "character"],
+    }
+
+    def execute(self, args: Dict[str, Any], context: Dict[str, Any]) -> str:
+        return "LSP is not implemented yet"
+
+
 class ToolRegistry:
     def __init__(self):
         self._tools: Dict[str, BaseTool] = {}
@@ -350,11 +392,26 @@ def main():
 
     client = OpenAI(api_key=config.api_key, base_url=config.base_url)
 
+    # Initialize LSP Client before first model request
+    lsp_client = None
+    if LSPClient is not None:
+        try:
+            if hasattr(LSPClient, "from_environment"):
+                lsp_client = LSPClient.from_environment()
+            elif "CODECRAFTERS_LSP_URL" in os.environ:
+                lsp_client = LSPClient()
+        except Exception:
+            lsp_client = None
+
     registry = ToolRegistry()
     registry.register(ReadFileTool())
     registry.register(WriteFileTool())
     registry.register(BashTool())
     registry.register(SkillTool())
+
+    if lsp_client is not None:
+        print("LSP client connected", file=sys.stderr)
+        registry.register(LSPTool())
 
     runner = AgentRunner(client, config, registry)
 
@@ -365,6 +422,7 @@ def main():
         "config": config,
         "skills": skills,
         "runner": runner,
+        "lsp_client": lsp_client,
     }
 
     user_prompts = parse_prompt(cli_args.p, skills, runner, context)
