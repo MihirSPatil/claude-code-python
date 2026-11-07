@@ -28,8 +28,8 @@ def initialize_lsp_client():
     client.request(
         "initialize",
         {
-            "processId": None,
-            "rootUri": None,
+            "processId": os.getpid(),
+            "rootUri": WORKSPACE_DIR.as_uri(),
             "capabilities": {},
         },
     )
