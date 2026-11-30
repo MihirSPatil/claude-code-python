@@ -10,19 +10,11 @@ from pathlib import Path
 from typing import Any, Dict, List, Union
 from openai import OpenAI
 
-# Try importing course-supplied LSPClient
 try:
-    from lsp_client import LSPClient
+    from app.lsp_client import LSPClient
 except ImportError:
-    try:
-        from app.lsp_client import LSPClient
-    except ImportError:
         LSPClient = None
 
-
-# =====================================================================
-# 1. Configuration & Context
-# =====================================================================
 @dataclass
 class Config:
     api_key: str = os.getenv("OPENROUTER_API_KEY", "")
@@ -33,7 +25,6 @@ class Config:
     bash_timeout: float = 30.0
     max_output_length: int = 10000
 
-
 def safe_resolve_path(rel_path: str, workspace_dir: Path) -> Path:
     """Resolves path and enforces workspace sandboxing to prevent traversal attacks."""
     target = (workspace_dir / rel_path).resolve()
@@ -41,10 +32,6 @@ def safe_resolve_path(rel_path: str, workspace_dir: Path) -> Path:
         raise PermissionError(f"Access denied: path '{rel_path}' escapes workspace directory.")
     return target
 
-
-# =====================================================================
-# 2. Tool Architecture (Strategy & Registry Pattern)
-# =====================================================================
 class BaseTool(ABC):
     name: str
     description: str
