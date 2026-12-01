@@ -220,16 +220,17 @@ class LSPTool(BaseTool):
         uri_path = Path(args.get("filePath")).resolve().absolute().as_uri()
         line = args.get("line")
         column = args.get("character")
+        language_id = context["lsp_client"].extension_to_language.get(uri_path.suffix, "plaintext")
         print(f"{uri_path=}")
         print(f"{line=}")
         print(f"{column=}")
-        print(f"{self.extension_to_language=}")
+        print(f"{language_id=}")
         notification_payload = {
                 "method": "textDocument/didOpen",
                 "params": {
                     "textDocument": {
                     "uri": uri_path,
-                    "languageId": "python",
+                    "languageId": language_id,
                     "version": 1,
                     "text": "<complete contents of checkout.py>"
                     }
