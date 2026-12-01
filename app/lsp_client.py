@@ -7,6 +7,49 @@ import urllib.request
 
 
 class LSPClient:
+    
+    extension_to_language = {
+        ".c": "c",
+        ".cc": "cpp",
+        ".cpp": "cpp",
+        ".cxx": "cpp",
+        ".h": "c",
+        ".hh": "cpp",
+        ".hpp": "cpp",
+        ".cs": "csharp",
+        ".css": "css",
+        ".go": "go",
+        ".html": "html",
+        ".htm": "html",
+        ".java": "java",
+        ".js": "javascript",
+        ".mjs": "javascript",
+        ".cjs": "javascript",
+        ".jsx": "javascriptreact",
+        ".json": "json",
+        ".kt": "kotlin",
+        ".kts": "kotlin",
+        ".lua": "lua",
+        ".md": "markdown",
+        ".php": "php",
+        ".py": "python",
+        ".pyi": "python",
+        ".rb": "ruby",
+        ".rs": "rust",
+        ".sh": "shellscript",
+        ".bash": "shellscript",
+        ".zsh": "shellscript",
+        ".sql": "sql",
+        ".swift": "swift",
+        ".ts": "typescript",
+        ".mts": "typescript",
+        ".cts": "typescript",
+        ".tsx": "typescriptreact",
+        ".xml": "xml",
+        ".yaml": "yaml",
+        ".yml": "yaml",
+    }
+
     def __init__(self):
         self.url = os.environ["CODECRAFTERS_LSP_URL"]
 
