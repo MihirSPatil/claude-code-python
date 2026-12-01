@@ -223,6 +223,7 @@ class LSPTool(BaseTool):
         print(f"{uri_path=}")
         print(f"{line=}")
         print(f"{column=}")
+        print(f"{self.extension_to_language=}")
         notification_payload = {
                 "method": "textDocument/didOpen",
                 "params": {
