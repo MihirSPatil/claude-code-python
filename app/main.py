@@ -188,6 +188,9 @@ class SkillTool(BaseTool):
 
 
 class LSPTool(BaseTool):
+    def __init__(self):
+        self.resolved_uris = set()
+
     name = "LSP"
     description = "Returns the file, line, and character where a symbol is defined."
     parameters = {
@@ -216,25 +219,41 @@ class LSPTool(BaseTool):
     }
 
     def execute(self, args: Dict[str, Any], context: Dict[str, Any]) -> str:
+        lsp_client: LSPClient = context["lsp_client"]
         abs_path = safe_resolve_path(args["filePath"], context["config"].workspace_dir)
-        file_content = abs_path.read_text(encoding="utf-8")
         uri_path = abs_path.as_uri()
-        print(f"{uri_path=}")
         line = args.get("line")
         column = args.get("character")
-        language_id = context["lsp_client"].extension_to_language.get(abs_path.suffix.lower(), "plaintext")
-        print(f"{line=}")
-        print(f"{column=}")
-        notification_params = {
-                    "textDocument": {
+
+        if uri_path not in self.resolved_uris:
+            file_content = abs_path.read_text(encoding="utf-8")
+            language_id = lsp_client.extension_to_language.get(abs_path.suffix.lower(), "plaintext")
+            notification_params = {
+                "textDocument": {
                     "uri": uri_path,
                     "languageId": language_id,
                     "version": 1,
-                    "text": file_content
+                    "text": file_content,
                 }
             }
-        notification_status = context['lsp_client'].notify(method='textDocument/didOpen', params=notification_params)
-        print(f"{notification_status=}")
+            try:
+                lsp_client.notify(
+                    method="textDocument/didOpen",
+                    params=notification_params,
+                )
+            except Exception as e:
+                return f"Error opening document: {e}"
+
+            self.resolved_uris.add(uri_path)
+
+        response = lsp_client.request(
+            method="textDocument/definition",
+            params={
+                "textDocument": {"uri": uri_path},
+                "position": {"line": line - 1, "character": column - 1},
+            },
+        )
+        print(f"{response=}")
 
 class ToolRegistry:
     def __init__(self):
