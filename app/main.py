@@ -198,7 +198,7 @@ class LSPTool(BaseTool):
         "properties": {
             "operation": {
                 "type": "string",
-                "enum": ["goToDefinition"],
+                "enum": ["goToDefinition", "findReferences"],
             },
             "filePath": {
                 "type": "string",
@@ -245,16 +245,32 @@ class LSPTool(BaseTool):
                 return f"Error opening document: {e}"
 
             self.resolved_uris.add(uri_path)
-        print(f"{context=}\n{args=}")
-        response = lsp_client.request(
-            method="textDocument/definition",
-            params={
-                "textDocument": {"uri": uri_path},
-                "position": {"line": line - 1, "character": column - 1},
-            },
-        )
-        file_name = response.get("uri", "/unknown file").split("/")[-1] 
-        return f"{file_name} at {response.get('range').get('start').get('line') + 1}:{response.get('range').get('start').get('character') + 1}"
+        if args["operation"] != "goToDefinition":
+            response = lsp_client.request(
+                method="textDocument/definition",
+                params={
+                    "textDocument": {"uri": uri_path},
+                    "position": {"line": line - 1, "character": column - 1},
+                },
+            )
+            file_name = response.get("uri", "/unknown file").split("/")[-1] 
+            return f"{file_name} at {response.get('range').get('start').get('line') + 1}:{response.get('range').get('start').get('character') + 1}"
+        elif args["operation"] == "findReferences":
+            response = lsp_client.request(
+                method="textDocument/references",
+                params={
+                    "textDocument": {"uri": uri_path},
+                    "position": {"line": line - 1, "character": column - 1},
+                    "context": {"includeDeclaration": True},
+                },
+            )
+            references = []
+            for ref in response:
+                file_name = ref.get("uri", "/unknown file").split("/")[-1]
+                references.append(
+                    f"{file_name}: \n{ref.get('range').get('start').get('line') + 1}:{ref.get('range').get('start').get('character') + 1}"
+                )
+            return "\n".join(references) if references else "No references found."
 
 class ToolRegistry:
     def __init__(self):
