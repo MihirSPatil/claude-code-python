@@ -225,19 +225,15 @@ class LSPTool(BaseTool):
         language_id = context["lsp_client"].extension_to_language.get(abs_path.suffix.lower(), "plaintext")
         print(f"{line=}")
         print(f"{column=}")
-        print(f"{language_id=}")
-        print(f"{context['lsp_client']=}")
-        notification_payload = {
-                "method": "textDocument/didOpen",
-                "params": {
+        notification_params = {
                     "textDocument": {
                     "uri": uri_path,
                     "languageId": language_id,
                     "version": 1,
                     "text": file_content
-                    }
                 }
             }
+        print(f"{context['lsp_client'].notify(method='textDocument/didOpen', params=notification_params)=}")
 
 
 class ToolRegistry:
@@ -405,13 +401,11 @@ def init_lsp_client():
 
     if client is not None:
         try:
-            config_resp = client.call("configuration", {}) or {}
-
+            client.call("configuration", {})
         except Exception:
             pass
 
     return client
-
 
 # =====================================================================
 # 6. CLI Entrypoint
