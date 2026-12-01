@@ -254,7 +254,7 @@ class LSPTool(BaseTool):
                 "position": {"line": line - 1, "character": column - 1},
             },
         )
-        print(f"Defined in {file_name}: {response.get('range').get('start').get('line') + 1}:{response.get('range').get('start').get('character') + 1}")
+        return f"Defined in {file_name}: {response.get('range').get('start').get('line') + 1}:{response.get('range').get('start').get('character') + 1}"
 
 class ToolRegistry:
     def __init__(self):
