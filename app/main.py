@@ -221,6 +221,7 @@ class LSPTool(BaseTool):
     def execute(self, args: Dict[str, Any], context: Dict[str, Any]) -> str:
         lsp_client: LSPClient = context["lsp_client"]
         abs_path = safe_resolve_path(args["filePath"], context["config"].workspace_dir)
+        file_name = abs_path.name
         uri_path = abs_path.as_uri()
         line = args.get("line")
         column = args.get("character")
@@ -253,7 +254,7 @@ class LSPTool(BaseTool):
                 "position": {"line": line - 1, "character": column - 1},
             },
         )
-        print(f"{response=}")
+        print(f"Defined in {file_name}: {response.get('range').get('start').get('line') + 1}:{response.get('range').get('start').get('character') + 1}")
 
 class ToolRegistry:
     def __init__(self):
