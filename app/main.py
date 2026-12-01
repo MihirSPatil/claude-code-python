@@ -218,10 +218,10 @@ class LSPTool(BaseTool):
     def execute(self, args: Dict[str, Any], context: Dict[str, Any]) -> str:
         # print(f"{args=}\n{context=}" )
         uri_path = Path(args.get("filePath")).resolve().absolute().as_uri()
+        print(f"{uri_path=}")
         line = args.get("line")
         column = args.get("character")
         language_id = context["lsp_client"].extension_to_language.get(uri_path.suffix, "plaintext")
-        print(f"{uri_path=}")
         print(f"{line=}")
         print(f"{column=}")
         print(f"{language_id=}")
