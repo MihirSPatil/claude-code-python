@@ -245,7 +245,7 @@ class LSPTool(BaseTool):
                 return f"Error opening document: {e}"
 
             self.resolved_uris.add(uri_path)
-
+        print(f"{context=}\n{args=}")
         response = lsp_client.request(
             method="textDocument/definition",
             params={
@@ -253,9 +253,7 @@ class LSPTool(BaseTool):
                 "position": {"line": line - 1, "character": column - 1},
             },
         )
-        print(f"LSP response: {response}")
         file_name = response.get("uri", "/unknown file").split("/")[-1] 
-        # return f"Defined in {file_name}: {response.get('range').get('start').get('line') + 1}:{response.get('range').get('start').get('character') + 1}"
         return f"{file_name} at {response.get('range').get('start').get('line') + 1}:{response.get('range').get('start').get('character') + 1}"
 
 class ToolRegistry:
