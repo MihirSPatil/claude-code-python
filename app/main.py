@@ -216,15 +216,17 @@ class LSPTool(BaseTool):
     }
 
     def execute(self, args: Dict[str, Any], context: Dict[str, Any]) -> str:
-        # print(f"{args=}\n{context=}" )
-        uri_path = Path(args.get("filePath")).resolve().absolute().as_uri()
+        abs_path = Path(args.get("filePath")).resolve().absolute()
+        file_content = abs_path.read_text(encoding="utf-8")
+        uri_path = abs_path.as_uri()
         print(f"{uri_path=}")
         line = args.get("line")
         column = args.get("character")
-        language_id = context["lsp_client"].extension_to_language.get(uri_path.suffix, "plaintext")
+        language_id = context["lsp_client"].extension_to_language.get(abs_path.suffix, "plaintext")
         print(f"{line=}")
         print(f"{column=}")
         print(f"{language_id=}")
+        print(f"{context=}")
         notification_payload = {
                 "method": "textDocument/didOpen",
                 "params": {
@@ -232,7 +234,7 @@ class LSPTool(BaseTool):
                     "uri": uri_path,
                     "languageId": language_id,
                     "version": 1,
-                    "text": "<complete contents of checkout.py>"
+                    "text": file_content
                     }
                 }
             }
@@ -404,10 +406,7 @@ def init_lsp_client():
     if client is not None:
         try:
             config_resp = client.call("configuration", {}) or {}
-            client.extension_to_language = (
-                config_resp.get("extensionToLanguage")
-                or config_resp.get("extension_to_language")
-            )
+
         except Exception:
             pass
 
