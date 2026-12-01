@@ -223,6 +223,18 @@ class LSPTool(BaseTool):
         print(f"{uri_path=}")
         print(f"{line=}")
         print(f"{column=}")
+        notification_payload = {
+                "method": "textDocument/didOpen",
+                "params": {
+                    "textDocument": {
+                    "uri": uri_path,
+                    "languageId": "python",
+                    "version": 1,
+                    "text": "<complete contents of checkout.py>"
+                    }
+                }
+            }
+
 
 class ToolRegistry:
     def __init__(self):
@@ -389,7 +401,11 @@ def init_lsp_client():
 
     if client is not None:
         try:
-            client.call("configuration", {})
+            config_resp = client.call("configuration", {}) or {}
+            client.extension_to_language = (
+                config_resp.get("extensionToLanguage")
+                or config_resp.get("extension_to_language")
+            )
         except Exception:
             pass
 
