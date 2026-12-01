@@ -217,7 +217,7 @@ class LSPTool(BaseTool):
 
     def execute(self, args: Dict[str, Any], context: Dict[str, Any]) -> str:
         # print(f"{args=}\n{context=}" )
-        uri_path = args.get("filePath")
+        uri_path = Path(args.get("filePath")).resolve().absolute().as_uri()
         line = args.get("line")
         column = args.get("character")
         print(f"{uri_path=}")
