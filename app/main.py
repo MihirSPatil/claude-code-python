@@ -255,7 +255,7 @@ class LSPTool(BaseTool):
             },
         )
         # return f"Defined in {file_name}: {response.get('range').get('start').get('line') + 1}:{response.get('range').get('start').get('character') + 1}"
-        return f"{response.get('range').get('start').get('line') + 1}:{response.get('range').get('start').get('character') + 1}"
+        return f"{file_name} at {response.get('range').get('start').get('line') + 1}:{response.get('range').get('start').get('character') + 1}"
 
 class ToolRegistry:
     def __init__(self):
