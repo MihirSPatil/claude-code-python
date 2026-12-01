@@ -216,7 +216,7 @@ class LSPTool(BaseTool):
     }
 
     def execute(self, args: Dict[str, Any], context: Dict[str, Any]) -> str:
-        abs_path = Path(args.get("filePath")).resolve().absolute()
+        abs_path = safe_resolve_path(args["filePath"], context["config"].workspace_dir)
         file_content = abs_path.read_text(encoding="utf-8")
         uri_path = abs_path.as_uri()
         print(f"{uri_path=}")
