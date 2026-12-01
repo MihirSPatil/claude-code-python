@@ -245,7 +245,7 @@ class LSPTool(BaseTool):
                 return f"Error opening document: {e}"
 
             self.resolved_uris.add(uri_path)
-        if args["operation"] != "goToDefinition":
+        if args["operation"] == "goToDefinition":
             response = lsp_client.request(
                 method="textDocument/definition",
                 params={
