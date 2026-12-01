@@ -233,8 +233,8 @@ class LSPTool(BaseTool):
                     "text": file_content
                 }
             }
-        print(f"{context['lsp_client'].notify(method='textDocument/didOpen', params=notification_params)=}")
-
+        notification_status = context['lsp_client'].notify(method='textDocument/didOpen', params=notification_params)
+        print(f"{notification_status=}")
 
 class ToolRegistry:
     def __init__(self):
