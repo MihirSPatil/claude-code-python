@@ -216,7 +216,13 @@ class LSPTool(BaseTool):
     }
 
     def execute(self, args: Dict[str, Any], context: Dict[str, Any]) -> str:
-        print(f"{args=}\n{context=}" )
+        # print(f"{args=}\n{context=}" )
+        uri_path = args.get("filePath")
+        line = args.get("line")
+        column = args.get("character")
+        print(f"{uri_path=}")
+        print(f"{line=}")
+        print(f"{column=}")
 
 class ToolRegistry:
     def __init__(self):
