@@ -9,11 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Union
 from openai import OpenAI
+from app.lsp_client import LSPClient
 
-try:
-    from app.lsp_client import LSPClient
-except ImportError:
-        LSPClient = None
 
 @dataclass
 class Config:
@@ -219,8 +216,7 @@ class LSPTool(BaseTool):
     }
 
     def execute(self, args: Dict[str, Any], context: Dict[str, Any]) -> str:
-        return "LSP is not implemented yet"
-
+        print(f"{args=}\n{context=}" )
 
 class ToolRegistry:
     def __init__(self):
