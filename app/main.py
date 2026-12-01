@@ -222,11 +222,11 @@ class LSPTool(BaseTool):
         print(f"{uri_path=}")
         line = args.get("line")
         column = args.get("character")
-        language_id = context["lsp_client"].extension_to_language.get(abs_path.suffix, "plaintext")
+        language_id = context["lsp_client"].extension_to_language.get(abs_path.suffix.lower(), "plaintext")
         print(f"{line=}")
         print(f"{column=}")
         print(f"{language_id=}")
-        print(f"{context=}")
+        print(f"{context['lsp_client']=}")
         notification_payload = {
                 "method": "textDocument/didOpen",
                 "params": {
