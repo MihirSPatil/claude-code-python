@@ -120,6 +120,8 @@ class WriteFileTool(BaseTool):
                     },
                 )
                 open_docs[uri_path] = next_version
+            diag_notifications = lsp_client.notifications(timeout_ms=500)
+            print(f"[DEBUG diagnostics]: {diag_notifications}")
             return f"Wrote content to {file_path}"
         except PermissionError as e:
             return str(e)
@@ -255,6 +257,8 @@ class LSPTool(BaseTool):
                 return f"Error opening document: {e}"
 
             context["open_docs"][uri_path] = 1
+            diag_notifications = lsp_client.notifications(timeout_ms=500)
+            print(f"[DEBUG diagnostics]: {diag_notifications}")
 
         if args["operation"] == "goToDefinition":
             response = lsp_client.request(
