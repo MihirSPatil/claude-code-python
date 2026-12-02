@@ -107,6 +107,19 @@ class WriteFileTool(BaseTool):
             target = safe_resolve_path(file_path, context["config"].workspace_dir)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(content, encoding="utf-8")
+            lsp_client: LSPClient = context.get("lsp_client")
+            open_docs: Dict[str, int] = context.get("open_docs", {})
+            uri_path = target.as_uri()
+            if lsp_client is not None and uri_path in open_docs:
+                next_version = open_docs[uri_path] + 1
+                lsp_client.notify(
+                    method="textDocument/didChange",
+                    params={
+                        "textDocument": {"uri": uri_path, "version": next_version},
+                        "contentChanges": [{"text": content}],
+                    },
+                )
+                open_docs[uri_path] = next_version
             return f"Wrote content to {file_path}"
         except PermissionError as e:
             return str(e)
@@ -188,11 +201,8 @@ class SkillTool(BaseTool):
 
 
 class LSPTool(BaseTool):
-    def __init__(self):
-        self.resolved_uris = set()
-
     name = "LSP"
-    description = "Returns the file, line, and character where a symbol is defined."
+    description = "Performs LSP symbol lookups (goToDefinition and findReferences) and returns the matching file, line, and character."
     parameters = {
         "type": "object",
         "properties": {
@@ -225,7 +235,7 @@ class LSPTool(BaseTool):
         line = args.get("line")
         column = args.get("character")
 
-        if uri_path not in self.resolved_uris:
+        if uri_path not in context.get("open_docs", {}):
             file_content = abs_path.read_text(encoding="utf-8")
             language_id = lsp_client.extension_to_language.get(abs_path.suffix.lower(), "plaintext")
             notification_params = {
@@ -244,7 +254,8 @@ class LSPTool(BaseTool):
             except Exception as e:
                 return f"Error opening document: {e}"
 
-            self.resolved_uris.add(uri_path)
+            context["open_docs"][uri_path] = 1
+
         if args["operation"] == "goToDefinition":
             response = lsp_client.request(
                 method="textDocument/definition",
@@ -253,8 +264,13 @@ class LSPTool(BaseTool):
                     "position": {"line": line - 1, "character": column - 1},
                 },
             )
-            file_name = response.get("uri", "/unknown file").split("/")[-1] 
-            return f"{file_name} at {response.get('range').get('start').get('line') + 1}:{response.get('range').get('start').get('character') + 1}"
+            if not response:
+                return "No definition found."
+            location = response[0] if isinstance(response, list) else response
+            file_name = Path(location["uri"].removeprefix("file://")).name
+            start = location["range"]["start"]
+            return f"Defined in {file_name}:{start['line'] + 1}:{start['character'] + 1}"
+
         elif args["operation"] == "findReferences":
             response = lsp_client.request(
                 method="textDocument/references",
@@ -264,14 +280,15 @@ class LSPTool(BaseTool):
                     "context": {"includeDeclaration": True},
                 },
             )
+            if not response:
+                return "No references found."
             references = []
             for ref in response:
-                file_name = ref.get("uri", "/unknown file").split("/")[-1]
-                references.append(
-                    f"{file_name}: \n{ref.get('range').get('start').get('line') + 1}:{ref.get('range').get('start').get('character') + 1}"
-                )
-            return "\n".join(references) if references else "No references found."
-
+                file_name = Path(ref["uri"].removeprefix("file://")).name
+                start = ref["range"]["start"]
+                references.append(f"{file_name}:{start['line'] + 1}:{start['character'] + 1}")
+            return "\n".join(references)
+        
 class ToolRegistry:
     def __init__(self):
         self._tools: Dict[str, BaseTool] = {}
@@ -480,6 +497,7 @@ def main():
         "skills": skills,
         "runner": runner,
         "lsp_client": lsp_client,
+        "open_docs": {},
     }
 
     user_prompts = parse_prompt(cli_args.p, skills, runner, context)
