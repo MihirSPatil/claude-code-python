@@ -11,10 +11,12 @@ from typing import Any, Dict, List, Union
 from openai import OpenAI
 from app.lsp_client import LSPClient
 
+
 @dataclass
 class DiagnosticState:
     cursor: int = 0
     reported: Dict[str, set[tuple[int, int, str]]] = field(default_factory=dict)
+
 
 @dataclass
 class Config:
@@ -26,12 +28,21 @@ class Config:
     bash_timeout: float = 30.0
     max_output_length: int = 10000
 
+
 def safe_resolve_path(rel_path: str, workspace_dir: Path) -> Path:
     """Resolves path and enforces workspace sandboxing to prevent traversal attacks."""
     target = (workspace_dir / rel_path).resolve()
     if not target.is_relative_to(workspace_dir):
         raise PermissionError(f"Access denied: path '{rel_path}' escapes workspace directory.")
     return target
+
+
+def uri_to_rel_path(uri: str, workspace_dir: Path) -> str:
+    base_uri = workspace_dir.as_uri().rstrip("/") + "/"
+    if uri.startswith(base_uri):
+        return uri.removeprefix(base_uri)
+    return Path(uri.removeprefix("file://")).name
+
 
 def collect_new_diagnostics(context: Dict[str, Any], timeout_ms: int = 0) -> str:
     lsp_client: LSPClient = context.get("lsp_client")
@@ -40,7 +51,7 @@ def collect_new_diagnostics(context: Dict[str, Any], timeout_ms: int = 0) -> str
 
     diag_state: DiagnosticState = context["diag_state"]
     open_docs: Dict[str, int] = context.get("open_docs", {})
-    base_uri = context["config"].workspace_dir.as_uri().rstrip("/") + "/"
+    workspace_dir: Path = context["config"].workspace_dir
 
     res = lsp_client.notifications(after=diag_state.cursor, timeout_ms=timeout_ms)
     diag_state.cursor = res.get("cursor", diag_state.cursor)
@@ -75,11 +86,7 @@ def collect_new_diagnostics(context: Dict[str, Any], timeout_ms: int = 0) -> str
         if not added:
             continue
 
-        rel_path = (
-            uri.removeprefix(base_uri)
-            if uri.startswith(base_uri)
-            else Path(uri.removeprefix("file://")).name
-        )
+        rel_path = uri_to_rel_path(uri, workspace_dir)
         lines = [f"  [Line {line}:{col}] {msg}" for line, col, msg in added]
         sections.append(f"{rel_path}:\n" + "\n".join(lines))
 
@@ -91,6 +98,7 @@ def collect_new_diagnostics(context: Dict[str, Any], timeout_ms: int = 0) -> str
         + "\n\n".join(sections)
         + "</new-diagnostics>"
     )
+
 
 class BaseTool(ABC):
     name: str
@@ -183,8 +191,6 @@ class WriteFileTool(BaseTool):
                     },
                 )
                 open_docs[uri_path] = next_version
-            diag_notifications = lsp_client.notifications(timeout_ms=500)
-            print(f"[DEBUG diagnostics]: {diag_notifications}")
             return f"Wrote content to {file_path}"
         except PermissionError as e:
             return str(e)
@@ -267,7 +273,10 @@ class SkillTool(BaseTool):
 
 class LSPTool(BaseTool):
     name = "LSP"
-    description = "Performs LSP symbol lookups (goToDefinition and findReferences) and returns the matching file, line, and character."
+    description = (
+        "Performs LSP symbol lookups (goToDefinition and findReferences) and returns the matching file, line, and character. "
+        "If a file was edited and a symbol's line may have shifted, use goToDefinition from a call site to get its updated definition line before calling findReferences."
+    )
     parameters = {
         "type": "object",
         "properties": {
@@ -295,7 +304,8 @@ class LSPTool(BaseTool):
 
     def execute(self, args: Dict[str, Any], context: Dict[str, Any]) -> str:
         lsp_client: LSPClient = context["lsp_client"]
-        abs_path = safe_resolve_path(args["filePath"], context["config"].workspace_dir)
+        workspace_dir: Path = context["config"].workspace_dir
+        abs_path = safe_resolve_path(args["filePath"], workspace_dir)
         uri_path = abs_path.as_uri()
         line = args.get("line")
         column = args.get("character")
@@ -320,8 +330,6 @@ class LSPTool(BaseTool):
                 return f"Error opening document: {e}"
 
             context["open_docs"][uri_path] = 1
-            diag_notifications = lsp_client.notifications(timeout_ms=500)
-            print(f"[DEBUG diagnostics]: {diag_notifications}")
 
         if args["operation"] == "goToDefinition":
             response = lsp_client.request(
@@ -334,9 +342,9 @@ class LSPTool(BaseTool):
             if not response:
                 return "No definition found."
             location = response[0] if isinstance(response, list) else response
-            file_name = Path(location["uri"].removeprefix("file://")).name
+            rel_path = uri_to_rel_path(location["uri"], workspace_dir)
             start = location["range"]["start"]
-            return f"Defined in {file_name}:{start['line'] + 1}:{start['character'] + 1}"
+            return f"Defined in {rel_path}:{start['line'] + 1}:{start['character'] + 1}"
 
         elif args["operation"] == "findReferences":
             response = lsp_client.request(
@@ -351,11 +359,12 @@ class LSPTool(BaseTool):
                 return "No references found."
             references = []
             for ref in response:
-                file_name = Path(ref["uri"].removeprefix("file://")).name
+                rel_path = uri_to_rel_path(ref["uri"], workspace_dir)
                 start = ref["range"]["start"]
-                references.append(f"{file_name}:{start['line'] + 1}:{start['character'] + 1}")
+                references.append(f"{rel_path}:{start['line'] + 1}:{start['character'] + 1}")
             return "\n".join(references)
-        
+
+
 class ToolRegistry:
     def __init__(self):
         self._tools: Dict[str, BaseTool] = {}
@@ -431,6 +440,7 @@ class AgentRunner:
                 messages[-1]["content"] += f"\n\n{diag_feedback}"
 
         raise RuntimeError(f"Exceeded maximum agent execution turns limit ({self.config.max_turns}).")
+
 
 # =====================================================================
 # 4. Skill Loading & Prompt Parsing
@@ -535,6 +545,7 @@ def init_lsp_client():
             pass
 
     return client
+
 
 # =====================================================================
 # 6. CLI Entrypoint
