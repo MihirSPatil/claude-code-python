@@ -18,7 +18,7 @@ class Config:
     base_url: str = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
     model: str = os.getenv("MODEL_NAME", "anthropic/claude-haiku-4.5")
     workspace_dir: Path = Path.cwd().resolve()
-    max_turns: int = 20
+    max_turns: int = 30
     bash_timeout: float = 30.0
     max_output_length: int = 10000
 
