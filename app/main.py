@@ -5,12 +5,16 @@ import re
 import subprocess
 import sys
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Union
 from openai import OpenAI
 from app.lsp_client import LSPClient
 
+@dataclass
+class DiagnosticState:
+    cursor: int = 0
+    reported: Dict[str, set[tuple[int, int, str]]] = field(default_factory=dict)
 
 @dataclass
 class Config:
@@ -28,6 +32,65 @@ def safe_resolve_path(rel_path: str, workspace_dir: Path) -> Path:
     if not target.is_relative_to(workspace_dir):
         raise PermissionError(f"Access denied: path '{rel_path}' escapes workspace directory.")
     return target
+
+def collect_new_diagnostics(context: Dict[str, Any], timeout_ms: int = 0) -> str:
+    lsp_client: LSPClient = context.get("lsp_client")
+    if lsp_client is None:
+        return ""
+
+    diag_state: DiagnosticState = context["diag_state"]
+    open_docs: Dict[str, int] = context.get("open_docs", {})
+    base_uri = context["config"].workspace_dir.as_uri().rstrip("/") + "/"
+
+    res = lsp_client.notifications(after=diag_state.cursor, timeout_ms=timeout_ms)
+    diag_state.cursor = res.get("cursor", diag_state.cursor)
+
+    baseline_by_uri = {uri: set(issues) for uri, issues in diag_state.reported.items()}
+    touched_uris: set[str] = set()
+
+    for note in res.get("notifications", []):
+        if note.get("method") != "textDocument/publishDiagnostics":
+            continue
+
+        params = note.get("params", {})
+        uri = params.get("uri")
+        if not uri:
+            continue
+
+        version = params.get("version")
+        if uri in open_docs and version is not None and version != open_docs[uri]:
+            continue
+
+        current_issues: set[tuple[int, int, str]] = set()
+        for diag in params.get("diagnostics", []):
+            start = diag["range"]["start"]
+            current_issues.add((start["line"] + 1, start["character"] + 1, diag["message"]))
+
+        diag_state.reported[uri] = current_issues
+        touched_uris.add(uri)
+
+    sections: List[str] = []
+    for uri in touched_uris:
+        added = sorted(diag_state.reported.get(uri, set()) - baseline_by_uri.get(uri, set()))
+        if not added:
+            continue
+
+        rel_path = (
+            uri.removeprefix(base_uri)
+            if uri.startswith(base_uri)
+            else Path(uri.removeprefix("file://")).name
+        )
+        lines = [f"  [Line {line}:{col}] {msg}" for line, col, msg in added]
+        sections.append(f"{rel_path}:\n" + "\n".join(lines))
+
+    if not sections:
+        return ""
+
+    return (
+        "<new-diagnostics>The following new diagnostic issues were detected:\n\n"
+        + "\n\n".join(sections)
+        + "</new-diagnostics>"
+    )
 
 class BaseTool(ABC):
     name: str
@@ -357,8 +420,17 @@ class AgentRunner:
                     }
                 )
 
-        raise RuntimeError(f"Exceeded maximum agent execution turns limit ({self.config.max_turns}).")
+            edited_or_opened = any(
+                tc.function.name in {"WriteFile", "LSP"} for tc in msg.tool_calls
+            )
+            diag_feedback = collect_new_diagnostics(
+                context,
+                timeout_ms=200 if edited_or_opened else 50,
+            )
+            if diag_feedback:
+                messages[-1]["content"] += f"\n\n{diag_feedback}"
 
+        raise RuntimeError(f"Exceeded maximum agent execution turns limit ({self.config.max_turns}).")
 
 # =====================================================================
 # 4. Skill Loading & Prompt Parsing
@@ -502,6 +574,7 @@ def main():
         "runner": runner,
         "lsp_client": lsp_client,
         "open_docs": {},
+        "diag_state": DiagnosticState(),
     }
 
     user_prompts = parse_prompt(cli_args.p, skills, runner, context)
