@@ -1,4 +1,4 @@
-# My Claude Code implementation
+# My Claude Code
 
 A terminal-based AI coding agent built from scratch in Python. Inspired by Claude Code, it pairs an OpenAI-compatible multi-turn tool-calling loop with composable skills, subagent delegation, and stateful Language Server Protocol (LSP) integration for semantic navigation and automated diagnostic self-repair.
 
