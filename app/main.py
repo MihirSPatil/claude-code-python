@@ -181,16 +181,30 @@ class WriteFileTool(BaseTool):
             lsp_client: LSPClient = context.get("lsp_client")
             open_docs: Dict[str, int] = context.get("open_docs", {})
             uri_path = target.as_uri()
-            if lsp_client is not None and uri_path in open_docs:
-                next_version = open_docs[uri_path] + 1
-                lsp_client.notify(
-                    method="textDocument/didChange",
-                    params={
-                        "textDocument": {"uri": uri_path, "version": next_version},
-                        "contentChanges": [{"text": content}],
-                    },
-                )
-                open_docs[uri_path] = next_version
+            if lsp_client is not None and target.suffix.lower() in lsp_client.extension_to_language:
+                if uri_path in open_docs:
+                    next_version = open_docs[uri_path] + 1
+                    lsp_client.notify(
+                        method="textDocument/didChange",
+                        params={
+                            "textDocument": {"uri": uri_path, "version": next_version},
+                            "contentChanges": [{"text": content}],
+                        },
+                    )
+                    open_docs[uri_path] = next_version
+                else:
+                    lsp_client.notify(
+                        method="textDocument/didOpen",
+                        params={
+                            "textDocument": {
+                                "uri": uri_path,
+                                "languageId": lsp_client.extension_to_language[target.suffix.lower()],
+                                "version": 1,
+                                "text": content,
+                            }
+                        },
+                    )
+                    open_docs[uri_path] = 1
             return f"Wrote content to {file_path}"
         except PermissionError as e:
             return str(e)
