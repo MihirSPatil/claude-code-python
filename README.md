@@ -55,11 +55,11 @@ Built as part of the [CodeCrafters](https://codecrafters.io) **"Build your own C
     # Run with a standard prompt
     ./your_program.sh -p "Inspect the project structure and summarize what each module does."
 
-    # Invoke a custom skill with arguments
+    # Invoke a skill with arguments
     ./your_program.sh -p "/review app/main.py"
 
 ---
 
 ## Acknowledgments
 
-This project was implemented following the [CodeCrafters](https://app.codecrafters.io/courses/claude-code/overview) *Build your own Claude Code* curriculum, extending the base agent loop with custom skills, subagents, and live LSP diagnostic repair.
+This project was implemented by completing the [CodeCrafters](https://app.codecrafters.io/courses/claude-code/overview) *Build your own Claude Code* challenge, covering the core agent loop, file and shell tools, skills, subagents, and Language Server Protocol (LSP) diagnostic repair.
